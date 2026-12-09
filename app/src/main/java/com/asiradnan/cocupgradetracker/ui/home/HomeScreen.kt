@@ -7,7 +7,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,10 +20,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.MaterialTheme
@@ -66,12 +67,12 @@ import com.asiradnan.cocupgradetracker.ui.components.ClashOutlinedText
 import com.asiradnan.cocupgradetracker.ui.components.ClashPanelCard
 import com.asiradnan.cocupgradetracker.ui.components.ClashTownHallImage
 import com.asiradnan.cocupgradetracker.ui.theme.ClashGold
+import com.asiradnan.cocupgradetracker.ui.theme.ClashGoldBright
 import com.asiradnan.cocupgradetracker.ui.theme.ClashGreenBright
-import com.asiradnan.cocupgradetracker.ui.theme.ClashInkOutline
 import com.asiradnan.cocupgradetracker.ui.theme.ClashRed
+import com.asiradnan.cocupgradetracker.ui.theme.ClashTheme
 import kotlinx.coroutines.launch
 import java.util.IdentityHashMap
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val SlotSpring = spring<Float>(
@@ -84,25 +85,28 @@ private val SlotSpring = spring<Float>(
 fun HomeScreen(
     villages: List<VillageData>,
     nowEpochSeconds: Long,
+    is24Hour: Boolean,
     modifier: Modifier = Modifier,
     onSelectVillage: (Int) -> Unit,
-    onSwipeToDetail: () -> Unit,
     onDeleteVillageClick: (Int) -> Unit,
     onPasteFromClipboardClick: () -> Unit,
+    onAddManualClick: () -> Unit,
     onReorderVillages: (List<VillageData>) -> Unit = {}
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val clashColors = ClashTheme.colors
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
-    var cumulativeDragX by remember { mutableFloatStateOf(0f) }
     var isOrganizing by remember { mutableStateOf(false) }
 
-    // Local display order. Re-synced whenever the source list changes.
+    LaunchedEffect(villages.size) {
+        if (villages.size <= 1) isOrganizing = false
+    }
+
     var order by remember(villages) { mutableStateOf(villages) }
 
-    // Stable per-village keys (tag-based, de-duplicated) so per-item state follows the item.
     val keyMap = remember(villages) {
         val map = IdentityHashMap<VillageData, String>()
         val seen = mutableMapOf<String, Int>()
@@ -115,10 +119,8 @@ fun HomeScreen(
     }
     fun keyOf(v: VillageData): String = keyMap[v] ?: v.tag
 
-    // One animated visual offset per village; survives reordering because it is keyed by village.
     val offsets = remember { mutableMapOf<String, Animatable<Float, AnimationVector1D>>() }
 
-    // Drag state
     var draggingKey by remember { mutableStateOf<String?>(null) }
     var dragFromIndex by remember { mutableIntStateOf(-1) }
     var dragY by remember { mutableFloatStateOf(0f) }
@@ -137,7 +139,6 @@ fun HomeScreen(
 
     val targetIndex = if (draggingKey != null) targetIndexNow() else -1
 
-    // Light tick whenever the dragged card enters a new slot
     LaunchedEffect(targetIndex) {
         if (targetIndex >= 0 && targetIndex != lastHapticSlot) {
             if (lastHapticSlot != -1) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -145,10 +146,6 @@ fun HomeScreen(
         }
     }
 
-    /**
-     * Drops the dragged card: commits the new order and animates every card from where it
-     * visually is right now into its final slot, so nothing jumps.
-     */
     fun finishDrag(commit: Boolean) {
         val key = draggingKey ?: return
         val from = dragFromIndex
@@ -167,7 +164,6 @@ fun HomeScreen(
         }
 
         scope.launch {
-            // Re-express every card's current on-screen offset relative to its NEW slot
             oldOrder.forEachIndexed { i, v ->
                 val k = keyOf(v)
                 val anim = offsets.getOrPut(k) { Animatable(0f) }
@@ -195,49 +191,26 @@ fun HomeScreen(
     }
     val finishDragState = rememberUpdatedState<(Boolean) -> Unit> { commit -> finishDrag(commit) }
 
-    // Intercept system back button to exit organize mode if active
     BackHandler(enabled = isOrganizing) {
         if (draggingKey != null) finishDragState.value(false)
         isOrganizing = false
     }
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .pointerInput(villages.size, isOrganizing) {
-                if (!isOrganizing) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { cumulativeDragX = 0f },
-                        onHorizontalDrag = { change, dragAmount ->
-                            change.consume()
-                            cumulativeDragX += dragAmount
-                        },
-                        onDragEnd = {
-                            if (abs(cumulativeDragX) > 90f && villages.isNotEmpty()) {
-                                onSwipeToDetail()
-                            }
-                            cumulativeDragX = 0f
-                        },
-                        onDragCancel = { cumulativeDragX = 0f }
-                    )
-                }
-            }
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
     ) {
         if (villages.isEmpty()) {
             Column(
                 modifier = Modifier
+                    .widthIn(max = 600.dp)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 10.dp,
-                        bottom = 148.dp
-                    )
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 ClashPanelCard(
                     headerTitle = "My Villages",
-                    contentPadding = PaddingValues(vertical = 32.dp, horizontal = 20.dp)
+                    contentPadding = PaddingValues(vertical = 28.dp, horizontal = 20.dp)
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -250,24 +223,37 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Copy your village export from Clash of Clans, then open this app or tap 'Paste update' to add your village.",
+                            text = "In Clash of Clans, go to Settings → More Settings → Data Export and copy your village, then paste it here.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(18.dp))
-                        ClashBevelButton(
-                            text = "Paste from clipboard",
-                            onClick = onPasteFromClipboardClick,
-                            style = ClashButtonStyle.GREEN,
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ClashBevelButton(
+                                text = "Add Village",
+                                leadingIcon = Icons.Default.Add,
+                                onClick = onAddManualClick,
+                                style = ClashButtonStyle.BLUE,
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                            ClashBevelButton(
+                                text = "Paste Update",
+                                onClick = onPasteFromClipboardClick,
+                                style = ClashButtonStyle.GREEN,
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                            )
+                        }
                     }
                 }
             }
         } else {
             Column(
                 modifier = Modifier
+                    .widthIn(max = 600.dp)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState(), enabled = draggingKey == null)
                     .padding(
@@ -277,7 +263,6 @@ fun HomeScreen(
                         bottom = 148.dp
                     )
             ) {
-                // Header with Villages title and Organize / Done toggle button
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -295,7 +280,7 @@ fun HomeScreen(
                             Text(
                                 text = "Drag ≡ to reorder",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                                color = Color(0xFF756A5B)
+                                color = clashColors.secondaryText
                             )
                         }
                     }
@@ -331,12 +316,13 @@ fun HomeScreen(
                     order.forEachIndexed { idx, village ->
                         val itemKey = keyOf(village)
                         key(itemKey) {
-                            val anim = offsets.getOrPut(itemKey) { Animatable(0f) }
+                            val anim = remember(itemKey) {
+                                offsets.getOrPut(itemKey) { Animatable(0f) }
+                            }
                             val isDragged = itemKey == draggingKey
                             val from = dragFromIndex
                             val to = targetIndex
 
-                            // Non-dragged cards slide one slot to open a gap for the dragged card
                             val targetShift = when {
                                 draggingKey == null || isDragged || from < 0 || to < 0 -> 0f
                                 from < to && idx in (from + 1)..to -> -stepPx
@@ -394,6 +380,7 @@ fun HomeScreen(
                                 VillageSummaryRowCard(
                                     village = village,
                                     nowEpochSeconds = nowEpochSeconds,
+                                    is24Hour = is24Hour,
                                     enabled = !isOrganizing,
                                     onClick = { if (!isOrganizing) onSelectVillage(sourceIndex) },
                                     onLongClick = { if (!isOrganizing) onDeleteVillageClick(sourceIndex) },
@@ -415,10 +402,10 @@ fun ClashDragHandle(
     modifier: Modifier = Modifier,
     isDragging: Boolean = false
 ) {
-    val barColor = if (isDragging) ClashGold else Color(0xFF9E978C)
-    val highlightColor = if (isDragging) Color(0xFFFFE599) else Color(0xFFDCD6CC)
+    val clashColors = ClashTheme.colors
+    val barColor = if (isDragging) ClashGold else clashColors.dragHandleBar
+    val highlightColor = if (isDragging) Color(0xFFFFE599) else clashColors.dragHandleHighlight
 
-    // Generous 44dp x 52dp touch target so the handle is easy to grab
     Box(
         modifier = modifier.size(width = 44.dp, height = 52.dp),
         contentAlignment = Alignment.Center
@@ -434,9 +421,7 @@ fun ClashDragHandle(
                         .height(3.5.dp)
                         .clip(RoundedCornerShape(1.75.dp))
                         .background(
-                            Brush.verticalGradient(
-                                listOf(highlightColor, barColor)
-                            )
+                            Brush.verticalGradient(listOf(highlightColor, barColor))
                         )
                 )
             }
@@ -449,6 +434,7 @@ fun ClashDragHandle(
 fun VillageSummaryRowCard(
     village: VillageData,
     nowEpochSeconds: Long,
+    is24Hour: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     enabled: Boolean = true,
@@ -456,23 +442,15 @@ fun VillageSummaryRowCard(
     isDragging: Boolean = false,
     dragHandleModifier: Modifier = Modifier
 ) {
-    val colorScheme = MaterialTheme.colorScheme
+    val clashColors = ClashTheme.colors
     val baseEpochSeconds = village.effectiveBaseEpochSeconds
     val freeDurationSeconds = village.getFreeDurationSeconds(nowEpochSeconds)
-
-    val allActiveUpgrades = (
-        village.builderUpgrades +
-            village.labUpgrades +
-            village.builderBaseUpgrades +
-            village.starLabUpgrades
-        ).filter { it.remainingSeconds(baseEpochSeconds, nowEpochSeconds) > 0L }
-
-    val earliest = allActiveUpgrades.minByOrNull { it.finishEpochSeconds(baseEpochSeconds) }
+    val earliest = village.earliestActiveUpgrade(nowEpochSeconds)
     val isUninitialized = village.pastedAtEpochSeconds == 0L && village.rawJson.isBlank()
 
-    val cardBorderColor = if (isDragging) ClashGold else ClashInkOutline
-    val cardBgColor = if (isDragging) Color(0xFFFFFDF8) else Color(0xFFFAF8F5)
-    val cardLipColor = if (isDragging) Color(0xFFE5B560) else Color(0xFFC7C3B7)
+    val cardBorderColor = if (isDragging) ClashGold else clashColors.cardBorder
+    val cardBgColor = if (isDragging) clashColors.cardDragFace else clashColors.cardFace
+    val cardLipColor = if (isDragging) clashColors.cardDragLip else clashColors.cardLip
 
     ClashBevelCard(
         onClick = onClick,
@@ -482,7 +460,6 @@ fun VillageSummaryRowCard(
         backgroundColor = cardBgColor,
         bottomLipColor = cardLipColor
     ) {
-        // Respective Town Hall image
         ClashTownHallImage(
             townHallLevel = village.townHallLevel,
             modifier = Modifier.size(50.dp)
@@ -490,7 +467,6 @@ fun VillageSummaryRowCard(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // Village name and Town Hall level
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -503,7 +479,7 @@ fun VillageSummaryRowCard(
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Black
                 ),
-                color = Color(0xFF261D15),
+                color = clashColors.primaryText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -515,24 +491,23 @@ fun VillageSummaryRowCard(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = Color(0xFF756A5B)
+                    color = clashColors.secondaryText
                 )
             }
         }
 
-        // Right: Status
         if (isUninitialized) {
             Text(
                 text = "Tap to paste",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = colorScheme.onSurfaceVariant
+                color = clashColors.secondaryText
             )
         } else if (freeDurationSeconds != null) {
             val isFresh = freeDurationSeconds < 60L
             val (statusTitle, statusSubtitle) = if (isFresh) {
-                "Free" to "now"
+                "Free" to "Now"
             } else {
-                "Idle for" to TimeFormatters.formatCompactDuration(freeDurationSeconds)
+                "Idle For" to TimeFormatters.formatCompactDuration(freeDurationSeconds)
             }
             Column(horizontalAlignment = Alignment.End) {
                 ClashOutlinedText(
@@ -562,21 +537,27 @@ fun VillageSummaryRowCard(
             }
         } else if (earliest != null) {
             val finishEpoch = earliest.finishEpochSeconds(baseEpochSeconds)
-            val formattedClock = TimeFormatters.formatClockTimeOnly(finishEpoch)
+            val formattedClock = TimeFormatters.formatClockTimeOnly(
+                epochSeconds = finishEpoch,
+                is24Hour = is24Hour
+            )
             ClashOutlinedText(
                 text = formattedClock,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 17.sp
-                ),
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 17.sp),
                 color = ClashGreenBright,
                 outlineWidth = 1.1.dp,
                 shadowOffset = 0.5.dp,
                 shadowAlpha = 0.22f,
                 shadowBlurRadius = 0.5.dp
             )
+        } else {
+            ClashOutlinedText(
+                text = "Maxed",
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
+                color = ClashGoldBright
+            )
         }
 
-        // Far right: Drag handle (only visible when in organizing mode)
         if (showDragHandle) {
             Spacer(modifier = Modifier.width(4.dp))
             ClashDragHandle(

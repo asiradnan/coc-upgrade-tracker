@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -55,6 +57,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.asiradnan.cocupgradetracker.data.CocVillageParser
 import com.asiradnan.cocupgradetracker.data.ParseResult
+import com.asiradnan.cocupgradetracker.data.repository.ThemeMode
+import com.asiradnan.cocupgradetracker.ui.theme.ClashGreen
+import com.asiradnan.cocupgradetracker.ui.theme.ClashGreenBright
+import com.asiradnan.cocupgradetracker.ui.theme.ClashTheme
 import com.asiradnan.cocupgradetracker.ui.theme.PanelHeaderDanger
 import com.asiradnan.cocupgradetracker.ui.theme.PanelHeaderStone
 
@@ -71,29 +77,31 @@ fun DeleteVillageConfirmDialog(
             headerTitle = "Delete Village?",
             headerColor = PanelHeaderDanger
         ) {
-            Text(
-                text = "\"$villageName\" and its tracked upgrade timers will be removed from this device.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = colorScheme.onSurface
-            )
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ClashBevelButton(
-                    text = "Cancel",
-                    onClick = onDismiss,
-                    style = ClashButtonStyle.NEUTRAL
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = "\"$villageName\" and its tracked upgrade timers will be removed from this device.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colorScheme.onSurface
                 )
-                ClashBevelButton(
-                    text = "Delete",
-                    onClick = onConfirmDelete,
-                    style = ClashButtonStyle.RED
-                )
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ClashBevelButton(
+                        text = "Cancel",
+                        onClick = onDismiss,
+                        style = ClashButtonStyle.NEUTRAL
+                    )
+                    ClashBevelButton(
+                        text = "Delete",
+                        onClick = onConfirmDelete,
+                        style = ClashButtonStyle.RED
+                    )
+                }
             }
         }
     }
@@ -107,6 +115,7 @@ fun AddVillageDialog(
 ) {
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
+    val clashColors = ClashTheme.colors
     val focusManager = LocalFocusManager.current
 
     var nameText by rememberSaveable { mutableStateOf("") }
@@ -123,7 +132,6 @@ fun AddVillageDialog(
             ?.toString()
     }
 
-    // Auto-detect JSON from clipboard on dialog open if not already set
     LaunchedEffect(Unit) {
         if (jsonText.isBlank()) {
             val clip = readClipboardText()
@@ -133,7 +141,6 @@ fun AddVillageDialog(
         }
     }
 
-    // Validate and parse village export whenever jsonText changes
     val parsedResult = remember(jsonText) {
         if (jsonText.isBlank()) null
         else CocVillageParser.parse(jsonText, System.currentTimeMillis() / 1000L)
@@ -141,7 +148,6 @@ fun AddVillageDialog(
 
     val parsedVillage = (parsedResult as? ParseResult.Success)?.village
 
-    // Auto-fill village name if user hasn't typed one
     LaunchedEffect(parsedVillage?.username) {
         if (parsedVillage != null && nameText.isBlank()) {
             nameText = parsedVillage.username
@@ -153,7 +159,10 @@ fun AddVillageDialog(
             headerTitle = "Add Village",
             headerColor = PanelHeaderStone
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
                     color = colorScheme.surfaceVariant,
@@ -180,7 +189,7 @@ fun AddVillageDialog(
 
                 OutlinedTextField(
                     value = nameText,
-                    onValueChange = { nameText = it },
+                    onValueChange = { if (it.length <= 30) nameText = it },
                     label = { Text("Village name") },
                     placeholder = {
                         Text(
@@ -205,11 +214,10 @@ fun AddVillageDialog(
                 )
 
                 if (parsedVillage != null) {
-                    // Clean human-readable preview summary card
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFFF4F3EF),
-                        border = BorderStroke(1.5.dp, Color(0xFF4EB31B))
+                        color = colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.5.dp, ClashGreen)
                     ) {
                         Column(
                             modifier = Modifier
@@ -230,19 +238,19 @@ fun AddVillageDialog(
                                         modifier = Modifier
                                             .size(8.dp)
                                             .clip(CircleShape)
-                                            .background(Color(0xFF4EB31B))
+                                            .background(ClashGreenBright)
                                     )
                                     Text(
                                         text = "Valid Export Detected",
                                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = Color(0xFF2E6B08)
+                                        color = if (clashColors.isDark) ClashGreenBright else Color(0xFF2E6B08)
                                     )
                                 }
                                 Text(
                                     text = if (showRawJson) "Hide raw" else "Change",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF2682DE)
+                                        color = clashColors.linkColor
                                     ),
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(4.dp))
@@ -259,10 +267,10 @@ fun AddVillageDialog(
                             }
 
                             val builderCount = parsedVillage.totalHomeBuilders
-                            val activeCount = parsedVillage.builderUpgrades.size + parsedVillage.labUpgrades.size
+                            val activeCount = parsedVillage.allTrackedUpgrades.size
                             val builderText = "$builderCount Builder" + if (builderCount == 1) "" else "s"
                             val upgradeText = "$activeCount Active Upgrade" + if (activeCount == 1) "" else "s"
-                            val summary = "Account: ${parsedVillage.username} • TH ${parsedVillage.townHallLevel} • $builderText • $upgradeText"
+                            val summary = "${parsedVillage.tag} • TH ${parsedVillage.townHallLevel} • $builderText • $upgradeText"
 
                             Text(
                                 text = summary,
@@ -270,7 +278,7 @@ fun AddVillageDialog(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
                                 ),
-                                color = Color(0xFF261D15)
+                                color = clashColors.primaryText
                             )
                         }
                     }
@@ -311,7 +319,7 @@ fun AddVillageDialog(
                             color = colorScheme.onSurface
                         )
                         ClashBevelButton(
-                            text = "Paste clipboard",
+                            text = "Paste Clipboard",
                             onClick = {
                                 val clip = readClipboardText()
                                 if (!clip.isNullOrBlank()) {
@@ -420,7 +428,7 @@ fun AddVillageDialog(
                         style = ClashButtonStyle.NEUTRAL
                     )
                     ClashBevelButton(
-                        text = "Add village",
+                        text = "Add Village",
                         onClick = {
                             val effectiveJson = if (jsonText.isBlank()) {
                                 readClipboardText().orEmpty().also {
@@ -442,10 +450,6 @@ fun AddVillageDialog(
     }
 }
 
-/**
- * Small dialog asking for a village name. Used both to rename an existing village and to name a
- * brand-new village detected in the clipboard.
- */
 @Composable
 fun VillageNameDialog(
     title: String,
@@ -460,7 +464,6 @@ fun VillageNameDialog(
     val colorScheme = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
 
-    // Pre-select the whole name so typing replaces it immediately
     var field by remember {
         mutableStateOf(TextFieldValue(initialName, TextRange(0, initialName.length)))
     }
@@ -475,7 +478,10 @@ fun VillageNameDialog(
             headerTitle = title,
             headerColor = PanelHeaderStone
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 if (message != null) {
                     Text(
                         text = message,
@@ -535,15 +541,18 @@ private const val DEVELOPER_WEBSITE_URL = "https://asiradnan.com"
 
 @Composable
 fun AboutDialog(
+    themeMode: ThemeMode,
+    onThemeModeSelected: (ThemeMode) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
+    val clashColors = ClashTheme.colors
     val versionName = remember(context) {
         try {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.1"
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "2.2"
         } catch (_: Exception) {
-            "2.1"
+            "2.2"
         }
     }
 
@@ -558,11 +567,14 @@ fun AboutDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         ClashPanelCard(
-            modifier = Modifier.fillMaxWidth(0.9f),
-            headerTitle = "About",
+            modifier = Modifier.fillMaxWidth(0.92f),
+            headerTitle = "Settings",
             headerColor = PanelHeaderStone
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = "COC Upgrade Tracker",
@@ -570,18 +582,46 @@ fun AboutDialog(
                             fontWeight = FontWeight.Black,
                             fontSize = 17.sp
                         ),
-                        color = Color(0xFF261D15)
+                        color = clashColors.primaryText
                     )
                     Text(
                         text = "Version $versionName",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold
                         ),
-                        color = Color(0xFF5A5147)
+                        color = clashColors.secondaryText
                     )
                 }
 
                 ClashEtchedDivider()
+
+                // Theme selector using native Clash bevel buttons
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Theme",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = clashColors.secondaryText
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        ThemeMode.entries.forEach { mode ->
+                            val isSelected = themeMode == mode
+                            ClashBevelButton(
+                                text = when (mode) {
+                                    ThemeMode.SYSTEM -> "Auto"
+                                    ThemeMode.LIGHT -> "Light"
+                                    ThemeMode.DARK -> "Dark"
+                                },
+                                onClick = { onThemeModeSelected(mode) },
+                                style = if (isSelected) ClashButtonStyle.GREEN else ClashButtonStyle.NEUTRAL,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
 
                 Surface(
                     shape = MaterialTheme.shapes.medium,
@@ -604,7 +644,7 @@ fun AboutDialog(
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = 0.6.sp
                             ),
-                            color = Color(0xFF5A5147)
+                            color = clashColors.secondaryText
                         )
                         Text(
                             text = "Asir Adnan",
@@ -612,7 +652,7 @@ fun AboutDialog(
                                 fontWeight = FontWeight.Black,
                                 fontSize = 15.5.sp
                             ),
-                            color = Color(0xFF2682DE)
+                            color = clashColors.linkColor
                         )
                     }
                 }
@@ -638,13 +678,13 @@ fun AboutDialog(
                                 fontWeight = FontWeight.ExtraBold,
                                 letterSpacing = 0.6.sp
                             ),
-                            color = Color(0xFF5A5147)
+                            color = clashColors.secondaryText
                         )
                         val disclaimerText = buildAnnotatedString {
                             append("This material is unofficial and is not endorsed by Supercell. For more information see Supercell's Fan Content Policy: ")
                             withStyle(
                                 SpanStyle(
-                                    color = Color(0xFF2682DE),
+                                    color = clashColors.linkColor,
                                     fontWeight = FontWeight.ExtraBold,
                                     textDecoration = TextDecoration.Underline
                                 )
@@ -659,7 +699,7 @@ fun AboutDialog(
                                 fontWeight = FontWeight.SemiBold,
                                 lineHeight = 16.sp
                             ),
-                            color = Color(0xFF362F28)
+                            color = clashColors.primaryText
                         )
                     }
                 }

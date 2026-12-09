@@ -95,6 +95,22 @@
             android:textColor="#84E038"
             android:textSize="14.5sp"
             android:textStyle="bold" />
+
+        <Chronometer
+            android:id="@+id/widget_status_chronometer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:fontFamily="@font/clash_bold"
+            android:maxLines="1"
+            android:shadowColor="#E6000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="2"
+            android:textColor="#84E038"
+            android:textSize="14.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </LinearLayout>
 
     <TextView

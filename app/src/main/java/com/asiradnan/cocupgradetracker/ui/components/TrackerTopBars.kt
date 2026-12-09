@@ -1,11 +1,11 @@
 package com.asiradnan.cocupgradetracker.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -15,24 +15,26 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.asiradnan.cocupgradetracker.ui.theme.ClashBlue
+import com.asiradnan.cocupgradetracker.ui.theme.ClashTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,8 +63,8 @@ fun HomeTopAppBar(
             },
             actions = {
                 ClashBevelIconButton(
-                    icon = Icons.Default.Info,
-                    contentDescription = "About",
+                    icon = Icons.Default.Settings,
+                    contentDescription = "Settings",
                     onClick = onAboutClick,
                     style = ClashButtonStyle.NEUTRAL,
                     buttonSize = 38.dp,
@@ -86,6 +88,7 @@ fun VillageDetailTopAppBar(
     onEditNameClick: (() -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val clashColors = ClashTheme.colors
 
     Column {
         CenterAlignedTopAppBar(
@@ -132,39 +135,58 @@ fun VillageDetailTopAppBar(
                             Icon(
                                 imageVector = Icons.Default.Edit,
                                 contentDescription = "Rename village",
-                                tint = Color(0xFF261D15).copy(alpha = 0.6f),
+                                tint = clashColors.secondaryText,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                     }
                     if (totalVillages > 1) {
                         Spacer(modifier = Modifier.height(3.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(1.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            for (i in 0 until totalVillages.coerceAtMost(8)) {
-                                val isSelected = i == selectedIndex
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .clickable(
-                                            enabled = onSelectVillageClick != null,
-                                            onClick = { onSelectVillageClick?.invoke(i) }
-                                        )
-                                        .padding(horizontal = 4.dp, vertical = 4.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
+                        if (totalVillages <= 8) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(1.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                for (i in 0 until totalVillages) {
+                                    val isSelected = i == selectedIndex
                                     Box(
                                         modifier = Modifier
-                                            .size(if (isSelected) 8.dp else 5.dp)
                                             .clip(CircleShape)
-                                            .background(
-                                                if (isSelected) Color(0xFF2682DE)
-                                                else Color(0xFF261D15).copy(alpha = 0.28f)
+                                            .clickable(
+                                                enabled = onSelectVillageClick != null,
+                                                onClick = { onSelectVillageClick?.invoke(i) }
                                             )
-                                    )
+                                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(if (isSelected) 8.dp else 5.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (isSelected) ClashBlue
+                                                    else clashColors.pagerDotInactive
+                                                )
+                                        )
+                                    }
                                 }
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(clashColors.subtleChipBackground)
+                                    .border(1.dp, clashColors.subtleChipBorder, RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 1.dp)
+                            ) {
+                                Text(
+                                    text = "${selectedIndex + 1} / $totalVillages",
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp
+                                    ),
+                                    color = clashColors.secondaryText
+                                )
                             }
                         }
                     }

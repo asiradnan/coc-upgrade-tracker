@@ -3,26 +3,44 @@ package com.asiradnan.cocupgradetracker.ui
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.asiradnan.cocupgradetracker.data.CocVillageParser
 import com.asiradnan.cocupgradetracker.data.ParseResult
 import com.asiradnan.cocupgradetracker.data.VillageData
+import com.asiradnan.cocupgradetracker.data.repository.AppPreferences
+import com.asiradnan.cocupgradetracker.data.repository.ThemeMode
 import com.asiradnan.cocupgradetracker.data.repository.VillageRepository
+import com.asiradnan.cocupgradetracker.data.repository.VillageStore
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class DeletedVillageBackup(
+    val village: VillageData,
+    val originalIndex: Int,
+    val wasHomePage: Boolean
+)
 
 data class TrackerUiState(
+    val isLoading: Boolean = true,
     val villages: List<VillageData> = emptyList(),
     val currentIndex: Int = 0,
     val isHomePage: Boolean = true,
+    val preferences: AppPreferences = AppPreferences(),
     val showAddVillageDialog: Boolean = false,
     val pendingDeleteIndex: Int? = null,
     /** Index of the village currently being renamed, or null when no rename dialog is open. */
     val renameIndex: Int? = null,
     /** Clipboard export of a brand-new village awaiting the user to name it. */
     val pendingNewVillageJson: String? = null,
-    val pendingNewVillageSuggestedName: String = ""
+    val pendingNewVillageSuggestedName: String = "",
+    /** Holds the most recently deleted village so the snackbar Undo action can restore it. */
+    val recentlyDeleted: DeletedVillageBackup? = null
 ) {
     val safeIndex: Int
         get() = currentIndex.coerceIn(0, (villages.size - 1).coerceAtLeast(0))
@@ -32,31 +50,87 @@ data class TrackerUiState(
 }
 
 sealed class PasteOutcome {
-    data class Success(val message: String) : PasteOutcome()
+    data class Success(val message: String, val isFirstVillage: Boolean = false) : PasteOutcome()
     data class Error(val message: String) : PasteOutcome()
 }
 
 class TrackerViewModel(
-    private val repository: VillageRepository
+    private val store: VillageStore,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val externalScope: CoroutineScope? = null
 ) : ViewModel() {
 
+    private val workScope: CoroutineScope
+        get() = externalScope ?: viewModelScope
+
     private var dismissedAutoJson: String? = null
+    private var pendingDeepLinkTag: String? = null
 
     private val _uiState = MutableStateFlow(TrackerUiState())
     val uiState: StateFlow<TrackerUiState> = _uiState.asStateFlow()
 
     init {
-        val snapshot = repository.loadVillages()
-        _uiState.value = TrackerUiState(
-            villages = snapshot.villages,
-            currentIndex = snapshot.selectedIndex
-        )
+        workScope.launch(ioDispatcher) {
+            val snapshot = store.loadVillages(syncExternal = true)
+            _uiState.update { state ->
+                val deepLinkIdx = pendingDeepLinkTag?.let { tag ->
+                    snapshot.villages.indexOfFirst { it.tag.equals(tag, ignoreCase = true) }
+                        .takeIf { it >= 0 }
+                }
+                pendingDeepLinkTag = null
+                state.copy(
+                    isLoading = false,
+                    villages = snapshot.villages,
+                    currentIndex = deepLinkIdx ?: snapshot.selectedIndex,
+                    isHomePage = if (deepLinkIdx != null) false else state.isHomePage,
+                    preferences = snapshot.preferences
+                )
+            }
+        }
+    }
+
+    private fun persistVillagesAsync(villages: List<VillageData>, selectedIndex: Int) {
+        workScope.launch(ioDispatcher) {
+            store.saveVillages(villages, selectedIndex)
+        }
+    }
+
+    private fun persistSelectedIndexAsync(selectedIndex: Int) {
+        workScope.launch(ioDispatcher) {
+            store.saveSelectedIndex(selectedIndex)
+        }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        _uiState.update { it.copy(preferences = it.preferences.copy(themeMode = mode)) }
+        workScope.launch(ioDispatcher) {
+            store.saveThemeMode(mode)
+        }
+    }
+
+    fun cycleThemeMode(): ThemeMode {
+        val next = when (_uiState.value.preferences.themeMode) {
+            ThemeMode.SYSTEM -> ThemeMode.DARK
+            ThemeMode.DARK -> ThemeMode.LIGHT
+            ThemeMode.LIGHT -> ThemeMode.SYSTEM
+        }
+        setThemeMode(next)
+        return next
+    }
+
+    fun setAutoDetectClipboard(enabled: Boolean) {
+        _uiState.update {
+            it.copy(preferences = it.preferences.copy(autoDetectClipboard = enabled))
+        }
+        workScope.launch(ioDispatcher) {
+            store.saveAutoDetectClipboard(enabled)
+        }
     }
 
     fun selectVillage(index: Int) {
         val currentList = _uiState.value.villages
         if (index !in currentList.indices) return
-        repository.saveVillages(currentList, index)
+        persistSelectedIndexAsync(index)
         _uiState.update {
             it.copy(
                 currentIndex = index,
@@ -67,6 +141,10 @@ class TrackerViewModel(
 
     fun selectVillageByTag(tag: String?) {
         if (tag.isNullOrBlank()) return
+        if (_uiState.value.isLoading) {
+            pendingDeepLinkTag = tag
+            return
+        }
         val idx = _uiState.value.villages.indexOfFirst { it.tag.equals(tag, ignoreCase = true) }
         if (idx >= 0) {
             selectVillage(idx)
@@ -75,12 +153,6 @@ class TrackerViewModel(
 
     fun navigateHome() {
         _uiState.update { it.copy(isHomePage = true) }
-    }
-
-    fun openDetailFromSwipe() {
-        if (_uiState.value.villages.isNotEmpty()) {
-            _uiState.update { it.copy(isHomePage = false) }
-        }
     }
 
     fun reorderVillages(newOrder: List<VillageData>) {
@@ -92,7 +164,7 @@ class TrackerViewModel(
         } else {
             0
         }
-        repository.saveVillages(newOrder, newIndex)
+        persistVillagesAsync(newOrder, newIndex)
         _uiState.update {
             it.copy(
                 villages = newOrder,
@@ -104,7 +176,7 @@ class TrackerViewModel(
     fun onPageSettled(resolvedIndex: Int) {
         val state = _uiState.value
         if (resolvedIndex in state.villages.indices && resolvedIndex != state.currentIndex) {
-            repository.saveVillages(state.villages, resolvedIndex)
+            persistSelectedIndexAsync(resolvedIndex)
             _uiState.update { it.copy(currentIndex = resolvedIndex) }
         }
     }
@@ -131,7 +203,7 @@ class TrackerViewModel(
         }
         val updatedList = currentList.toMutableList()
         updatedList[index] = updatedList[index].copy(username = name)
-        repository.saveVillages(updatedList, _uiState.value.safeIndex)
+        persistVillagesAsync(updatedList, _uiState.value.safeIndex)
         _uiState.update { it.copy(villages = updatedList, renameIndex = null) }
         return name
     }
@@ -153,37 +225,66 @@ class TrackerViewModel(
     }
 
     fun confirmDeleteVillage(indexToDelete: Int): String? {
-        val currentList = _uiState.value.villages
+        val state = _uiState.value
+        val currentList = state.villages
         if (indexToDelete !in currentList.indices) {
             _uiState.update { it.copy(pendingDeleteIndex = null) }
             return null
         }
 
-        val removedName = currentList[indexToDelete].username
+        val removed = currentList[indexToDelete]
+        val backup = DeletedVillageBackup(
+            village = removed,
+            originalIndex = indexToDelete,
+            wasHomePage = state.isHomePage
+        )
         val updatedList = currentList.toMutableList().also { it.removeAt(indexToDelete) }
 
         if (updatedList.isEmpty()) {
-            repository.saveVillages(emptyList(), 0)
+            persistVillagesAsync(emptyList(), 0)
             _uiState.update {
                 it.copy(
                     villages = emptyList(),
                     currentIndex = 0,
                     isHomePage = true,
-                    pendingDeleteIndex = null
+                    pendingDeleteIndex = null,
+                    recentlyDeleted = backup
                 )
             }
         } else {
             val nextIdx = indexToDelete % updatedList.size
-            repository.saveVillages(updatedList, nextIdx)
+            persistVillagesAsync(updatedList, nextIdx)
             _uiState.update {
                 it.copy(
                     villages = updatedList,
                     currentIndex = nextIdx,
-                    pendingDeleteIndex = null
+                    pendingDeleteIndex = null,
+                    recentlyDeleted = backup
                 )
             }
         }
-        return removedName
+        return removed.username
+    }
+
+    fun undoDeleteVillage(): String? {
+        val backup = _uiState.value.recentlyDeleted ?: return null
+        val currentList = _uiState.value.villages.toMutableList()
+        val insertIdx = backup.originalIndex.coerceIn(0, currentList.size)
+        currentList.add(insertIdx, backup.village)
+        persistVillagesAsync(currentList, insertIdx)
+        _uiState.update {
+            it.copy(
+                villages = currentList,
+                currentIndex = insertIdx,
+                isHomePage = backup.wasHomePage,
+                recentlyDeleted = null
+            )
+        }
+        return backup.village.username
+    }
+
+    fun clearUndoBackup() {
+        _uiState.update { it.copy(recentlyDeleted = null) }
     }
 
     fun addVillage(
@@ -192,7 +293,8 @@ class TrackerViewModel(
         nowEpochSeconds: Long
     ): PasteOutcome {
         val state = _uiState.value
-        val trimmedCustomName = enteredName.trim()
+        val wasEmpty = state.villages.isEmpty()
+        val trimmedCustomName = enteredName.trim().take(MAX_VILLAGE_NAME_LENGTH)
         val fallbackName = trimmedCustomName.ifEmpty { "Village ${state.villages.size + 1}" }
 
         return when (val result = CocVillageParser.parse(rawJson, nowEpochSeconds, fallbackName)) {
@@ -208,7 +310,7 @@ class TrackerViewModel(
                     val resolvedName = trimmedCustomName.ifEmpty { existing.username }
                     val updatedVillage = parsed.copy(username = resolvedName)
                     updatedList[existingTagIdx] = updatedVillage
-                    repository.saveVillages(updatedList, existingTagIdx)
+                    persistVillagesAsync(updatedList, existingTagIdx)
                     _uiState.update {
                         it.copy(
                             villages = updatedList,
@@ -217,12 +319,12 @@ class TrackerViewModel(
                             isHomePage = false
                         )
                     }
-                    PasteOutcome.Success("Updated existing ${updatedVillage.username} (${parsed.tag})")
+                    PasteOutcome.Success("Updated ${updatedVillage.username} (${parsed.tag})")
                 } else {
                     val newVillage = parsed.copy(username = fallbackName)
                     updatedList.add(newVillage)
                     val newIdx = updatedList.lastIndex
-                    repository.saveVillages(updatedList, newIdx)
+                    persistVillagesAsync(updatedList, newIdx)
                     _uiState.update {
                         it.copy(
                             villages = updatedList,
@@ -231,7 +333,7 @@ class TrackerViewModel(
                             isHomePage = false
                         )
                     }
-                    PasteOutcome.Success("Added ${newVillage.username}")
+                    PasteOutcome.Success("Added ${newVillage.username}", isFirstVillage = wasEmpty)
                 }
             }
             is ParseResult.Error -> PasteOutcome.Error(result.message)
@@ -241,6 +343,7 @@ class TrackerViewModel(
     /**
      * Intelligently updates a village by matching the JSON's player tag against all saved villages,
      * preventing accidental overwrites when pasting on a different village's screen.
+     * If the user has no villages yet and pastes a valid export, prompts them to name and add it.
      */
     fun pasteUpdateIntelligent(
         clipText: String?,
@@ -269,7 +372,7 @@ class TrackerViewModel(
                     val preservedName = existing.username.ifBlank { parsed.username }
                     val updatedVillage = parsed.copy(username = preservedName)
                     updatedList[matchingTagIdx] = updatedVillage
-                    repository.saveVillages(updatedList, matchingTagIdx)
+                    persistVillagesAsync(updatedList, matchingTagIdx)
                     _uiState.update {
                         it.copy(
                             villages = updatedList,
@@ -286,7 +389,7 @@ class TrackerViewModel(
                         val preservedName = preferred.username.ifBlank { parsed.username }
                         val updatedVillage = parsed.copy(username = preservedName)
                         updatedList[preferredVillageIdx] = updatedVillage
-                        repository.saveVillages(updatedList, preferredVillageIdx)
+                        persistVillagesAsync(updatedList, preferredVillageIdx)
                         _uiState.update {
                             it.copy(
                                 villages = updatedList,
@@ -303,7 +406,7 @@ class TrackerViewModel(
                     val preservedName = updatedList[uninitializedIdx].username.ifBlank { parsed.username }
                     val updatedVillage = parsed.copy(username = preservedName)
                     updatedList[uninitializedIdx] = updatedVillage
-                    repository.saveVillages(updatedList, uninitializedIdx)
+                    persistVillagesAsync(updatedList, uninitializedIdx)
                     _uiState.update {
                         it.copy(
                             villages = updatedList,
@@ -313,35 +416,38 @@ class TrackerViewModel(
                     return PasteOutcome.Success("Updated ${updatedVillage.username} (${parsed.tag})")
                 }
 
-                // 4. Otherwise, reject overwriting a different village's tag
-                PasteOutcome.Error("No village with tag ${parsed.tag}. Use + Add to add it first.")
+                // 4. First-time user or brand-new village tag: open the quick name prompt!
+                _uiState.update {
+                    it.copy(
+                        pendingNewVillageJson = clipText,
+                        pendingNewVillageSuggestedName = parsed.username
+                    )
+                }
+                PasteOutcome.Success("New village (${parsed.tag}) ready to add")
             }
             is ParseResult.Error -> PasteOutcome.Error(result.message)
         }
     }
 
     /**
-     * Silently inspects the clipboard when app opens or resumes.
+     * Silently inspects the clipboard when app gains focus (if enabled in preferences).
      * - Export for a known village (or an empty placeholder slot): updated automatically.
-     * - Export for a brand-new village: NOT added silently; instead a pending prompt is raised so
-     *   the UI can ask the user to name it first.
+     * - Export for a brand-new village: raises a quick name prompt instead of silently adding.
      */
     fun autoPasteClipboardIfNew(
         clipText: String?,
         nowEpochSeconds: Long
     ): PasteOutcome? {
+        val state = _uiState.value
+        if (state.isLoading || !state.preferences.autoDetectClipboard) return null
         if (clipText.isNullOrBlank()) return null
         if (!CocVillageParser.looksLikeCocExport(clipText)) return null
 
         val trimmed = clipText.trim()
-        val state = _uiState.value
         val currentList = state.villages
 
-        // If any existing village already has this exact rawJson, do not re-apply
         if (currentList.any { it.rawJson.trim() == trimmed }) return null
-        // User already said "not now" to this exact export
         if (trimmed == dismissedAutoJson) return null
-        // Already asking about this export, or the manual Add dialog is handling clipboard itself
         if (state.pendingNewVillageJson?.trim() == trimmed || state.showAddVillageDialog) return null
 
         val parsed = (CocVillageParser.parse(clipText, nowEpochSeconds) as? ParseResult.Success)
@@ -355,7 +461,6 @@ class TrackerViewModel(
             return pasteUpdateIntelligent(clipText, nowEpochSeconds) as? PasteOutcome.Success
         }
 
-        // Brand-new village: ask for a name before adding it
         _uiState.update {
             it.copy(
                 pendingNewVillageJson = clipText,

@@ -11,13 +11,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.asiradnan.cocupgradetracker.data.repository.ThemeMode
 import com.asiradnan.cocupgradetracker.ui.theme.COCUpgradeTrackerTheme
 
-/** Style-guide preview of the Clash components, used to compare against the in-game look. */
-@Preview(widthDp = 380, heightDp = 560)
+@Preview(name = "Daylight Style Guide", widthDp = 380, heightDp = 560)
 @Composable
-private fun ClashStyleGuidePreview() {
-    COCUpgradeTrackerTheme {
+private fun ClashDaylightStyleGuidePreview() {
+    StyleGuideContent(ThemeMode.LIGHT)
+}
+
+@Preview(name = "Night Village Style Guide", widthDp = 380, heightDp = 560)
+@Composable
+private fun ClashNightStyleGuidePreview() {
+    StyleGuideContent(ThemeMode.DARK)
+}
+
+@Composable
+private fun StyleGuideContent(themeMode: ThemeMode) {
+    COCUpgradeTrackerTheme(themeMode = themeMode) {
         val colorScheme = MaterialTheme.colorScheme
         Column(
             modifier = Modifier
@@ -30,27 +41,22 @@ private fun ClashStyleGuidePreview() {
                 style = MaterialTheme.typography.headlineSmall
             )
 
-            ClashPanelCard(headerTitle = "Townhall") {
+            ClashPanelCard(headerTitle = "Town Hall") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ClashOutlinedText(text = "Music", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = "Earliest free",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Consent Choices (body caption)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant
+                    ClashUpgradeCapsuleBar(
+                        titleText = "Multi-Archer Tower",
+                        rightText = "21h 59m",
+                        progress = 0.72f
                     )
                     ClashUpgradeCapsuleBar(
-                        titleText = "Archer Tower 21",
-                        rightText = "2d 4h",
-                        progress = 0.6f
+                        titleText = "Root Rider",
+                        rightText = "15h 4m",
+                        progress = 0.65f,
+                        fillStyle = ClashCapsuleFillStyle.ELIXIR
                     )
                     ClashUpgradeCapsuleBar(
                         titleText = "Laboratory",
-                        rightText = "Free",
+                        rightText = "Free Now",
                         progress = 0f,
                         isActive = false,
                         fillStyle = ClashCapsuleFillStyle.ELIXIR
@@ -59,7 +65,7 @@ private fun ClashStyleGuidePreview() {
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ClashBevelButton(text = "Privacy policy", onClick = {})
+                ClashBevelButton(text = "Paste Update", onClick = {})
                 ClashBevelButton(text = "Cancel", onClick = {}, style = ClashButtonStyle.NEUTRAL)
                 ClashBevelButton(text = "Delete", onClick = {}, style = ClashButtonStyle.RED)
             }

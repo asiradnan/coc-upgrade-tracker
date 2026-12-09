@@ -207,6 +207,70 @@ data class VillageData(
     val hasBuilderBase: Boolean
         get() = townHallLevel >= 6
 
+    val hasPetHouse: Boolean
+        get() = townHallLevel >= 14 || petUpgrades.isNotEmpty()
+
+    val allTrackedUpgrades: List<UpgradeItem>
+        get() = builderUpgrades + labUpgrades + petUpgrades + builderBaseUpgrades + starLabUpgrades
+
+    fun activeUpgrades(nowEpochSeconds: Long): List<UpgradeItem> {
+        val baseEpoch = effectiveBaseEpochSeconds
+        return allTrackedUpgrades.filter { it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L }
+    }
+
+    fun earliestActiveUpgrade(nowEpochSeconds: Long): UpgradeItem? {
+        val baseEpoch = effectiveBaseEpochSeconds
+        return activeUpgrades(nowEpochSeconds).minByOrNull { it.finishEpochSeconds(baseEpoch) }
+    }
+
+    fun activeBoostCount(nowEpochSeconds: Long): Int {
+        if (!boosts.hasAnyActiveBoost) return 0
+        val baseEpoch = effectiveBaseEpochSeconds
+        val elapsed = if (baseEpoch > 0L) max(0L, nowEpochSeconds - baseEpoch) else 0L
+        var count = 0
+        if (boosts.builderPotionSeconds - elapsed > 0L) count++
+        if (boosts.labPotionSeconds - elapsed > 0L) count++
+        if (boosts.builderSnackSeconds - elapsed > 0L) count++
+        if (boosts.labSnackSeconds - elapsed > 0L) count++
+        if (boosts.clockTowerBoostSeconds - elapsed > 0L) count++
+        return count
+    }
+
+    fun busyRegularHomeBuilderCount(nowEpochSeconds: Long): Int {
+        val baseEpoch = effectiveBaseEpochSeconds
+        return builderUpgrades.count {
+            !it.isGoblinHelper && it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L
+        }
+    }
+
+    fun isHomeLabBusy(nowEpochSeconds: Long): Boolean {
+        val baseEpoch = effectiveBaseEpochSeconds
+        return labUpgrades.any {
+            !it.isGoblinHelper && it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L
+        }
+    }
+
+    fun hasAnySubHourCountdown(nowEpochSeconds: Long): Boolean {
+        val baseEpoch = effectiveBaseEpochSeconds
+        val anyUpgradeSubHour = allTrackedUpgrades.any {
+            val rem = it.remainingSeconds(baseEpoch, nowEpochSeconds)
+            rem in 1L..3600L
+        }
+        if (anyUpgradeSubHour) return true
+        if (boosts.hasAnyActiveBoost && baseEpoch > 0L) {
+            val elapsed = max(0L, nowEpochSeconds - baseEpoch)
+            val boostDurations = listOf(
+                boosts.builderPotionSeconds,
+                boosts.labPotionSeconds,
+                boosts.builderSnackSeconds,
+                boosts.labSnackSeconds,
+                boosts.clockTowerBoostSeconds
+            )
+            if (boostDurations.any { (it - elapsed) in 1L..3600L }) return true
+        }
+        return false
+    }
+
     val totalSlotCount: Int
         get() {
             val thLabSlots = if (hasTownHallLab && !isLabMaxed) 1 else 0

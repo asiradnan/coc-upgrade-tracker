@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.asiradnan.cocupgradetracker.data.HelperStatus
 import com.asiradnan.cocupgradetracker.data.TimeFormatters
 import com.asiradnan.cocupgradetracker.data.UpgradeItem
 import com.asiradnan.cocupgradetracker.data.VillageData
@@ -43,7 +45,11 @@ import com.asiradnan.cocupgradetracker.ui.theme.ClashGold
 import com.asiradnan.cocupgradetracker.ui.theme.ClashGoldBright
 import com.asiradnan.cocupgradetracker.ui.theme.ClashGreenBright
 import com.asiradnan.cocupgradetracker.ui.theme.ClashRed
+import com.asiradnan.cocupgradetracker.ui.theme.ClashTheme
+import com.asiradnan.cocupgradetracker.ui.theme.PanelHeaderBoosts
 import com.asiradnan.cocupgradetracker.ui.theme.PanelHeaderBuilderBase
+import com.asiradnan.cocupgradetracker.ui.theme.PanelHeaderHelperHut
+import com.asiradnan.cocupgradetracker.ui.theme.PanelHeaderPetHouse
 import com.asiradnan.cocupgradetracker.ui.theme.PanelHeaderTownHall
 import kotlin.math.max
 
@@ -51,103 +57,145 @@ import kotlin.math.max
 fun VillageDetailScreen(
     village: VillageData,
     nowEpochSeconds: Long,
+    is24Hour: Boolean,
     onPasteClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                start = 20.dp,
-                end = 20.dp,
-                top = 8.dp,
-                bottom = 24.dp
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
     ) {
-        LastUpdatedAndPasteRow(
-            pastedAtEpochSeconds = village.pastedAtEpochSeconds,
-            nowEpochSeconds = nowEpochSeconds,
-            onPasteClick = onPasteClick
-        )
+        Column(
+            modifier = Modifier
+                .widthIn(max = 600.dp)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 8.dp,
+                    bottom = 24.dp
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LastUpdatedAndPasteRow(
+                pastedAtEpochSeconds = village.pastedAtEpochSeconds,
+                nowEpochSeconds = nowEpochSeconds,
+                is24Hour = is24Hour,
+                onPasteClick = onPasteClick
+            )
 
-        Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-        val baseEpoch = village.effectiveBaseEpochSeconds
+            val baseEpoch = village.effectiveBaseEpochSeconds
 
-        EarliestFreeOrAlreadyFreeBox(
-            village = village,
-            baseEpochSeconds = baseEpoch,
-            nowEpochSeconds = nowEpochSeconds
-        )
+            EarliestFreeOrAlreadyFreeBox(
+                village = village,
+                baseEpochSeconds = baseEpoch,
+                nowEpochSeconds = nowEpochSeconds,
+                is24Hour = is24Hour
+            )
 
-        val activeBoosts = getActiveBoostList(
-            village = village,
-            baseEpochSeconds = baseEpoch,
-            nowEpochSeconds = nowEpochSeconds
-        )
+            val activeBoosts = getActiveBoostList(
+                village = village,
+                baseEpochSeconds = baseEpoch,
+                nowEpochSeconds = nowEpochSeconds
+            )
 
-        if (activeBoosts.isNotEmpty()) {
+            if (activeBoosts.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                ClashEtchedDivider()
+                Spacer(modifier = Modifier.height(14.dp))
+
+                ActiveBoostsSectionCard(
+                    activeBoosts = activeBoosts,
+                    nowEpochSeconds = nowEpochSeconds,
+                    is24Hour = is24Hour
+                )
+            }
+
             Spacer(modifier = Modifier.height(14.dp))
             ClashEtchedDivider()
-            Spacer(modifier = Modifier.height(14.dp))
-
-            ActiveBoostsSectionCard(activeBoosts = activeBoosts)
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-        ClashEtchedDivider()
-        Spacer(modifier = Modifier.height(14.dp))
-
-        BaseSectionCard(
-            title = "Townhall",
-            headerColor = PanelHeaderTownHall,
-            levelBadge = if (village.pastedAtEpochSeconds > 0L) "TH ${village.townHallLevel}" else null,
-            totalBuilders = village.totalHomeBuilders,
-            builderUpgrades = village.builderUpgrades,
-            labUpgrades = village.labUpgrades,
-            baseEpochSeconds = baseEpoch,
-            pastedAtEpochSeconds = village.pastedAtEpochSeconds,
-            nowEpochSeconds = nowEpochSeconds,
-            showLab = village.townHallLevel >= 3,
-            isLabMaxed = village.isLabMaxed
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-        ClashEtchedDivider()
-
-        if (village.townHallLevel >= 6) {
             Spacer(modifier = Modifier.height(14.dp))
 
             BaseSectionCard(
-                title = "Builder Base",
-                headerColor = PanelHeaderBuilderBase,
-                levelBadge = if (village.pastedAtEpochSeconds > 0L && village.builderHallLevel != null) {
-                    "BH ${village.builderHallLevel}"
-                } else {
-                    null
-                },
-                totalBuilders = village.totalBuilderBaseBuilders,
-                builderUpgrades = village.builderBaseUpgrades,
-                labUpgrades = village.starLabUpgrades,
+                title = "Town Hall",
+                headerColor = PanelHeaderTownHall,
+                levelBadge = if (village.pastedAtEpochSeconds > 0L) "TH ${village.townHallLevel}" else null,
+                totalBuilders = village.totalHomeBuilders,
+                builderUpgrades = village.builderUpgrades,
+                labUpgrades = village.labUpgrades,
                 baseEpochSeconds = baseEpoch,
                 pastedAtEpochSeconds = village.pastedAtEpochSeconds,
                 nowEpochSeconds = nowEpochSeconds,
-                isLabMaxed = village.isStarLabMaxed
+                is24Hour = is24Hour,
+                showLab = village.townHallLevel >= 3,
+                isLabMaxed = village.isLabMaxed
             )
+
+            if (village.petUpgrades.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                ClashEtchedDivider()
+                Spacer(modifier = Modifier.height(14.dp))
+
+                PetHouseSectionCard(
+                    petUpgrades = village.petUpgrades,
+                    baseEpochSeconds = baseEpoch,
+                    pastedAtEpochSeconds = village.pastedAtEpochSeconds,
+                    nowEpochSeconds = nowEpochSeconds,
+                    is24Hour = is24Hour
+                )
+            }
+
+            if (village.helpers.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                ClashEtchedDivider()
+                Spacer(modifier = Modifier.height(14.dp))
+
+                HelpersSectionCard(
+                    helpers = village.helpers,
+                    baseEpochSeconds = baseEpoch,
+                    nowEpochSeconds = nowEpochSeconds,
+                    is24Hour = is24Hour
+                )
+            }
+
             Spacer(modifier = Modifier.height(14.dp))
             ClashEtchedDivider()
+
+            if (village.townHallLevel >= 6) {
+                Spacer(modifier = Modifier.height(14.dp))
+
+                BaseSectionCard(
+                    title = "Builder Base",
+                    headerColor = PanelHeaderBuilderBase,
+                    levelBadge = if (village.pastedAtEpochSeconds > 0L && village.builderHallLevel != null) {
+                        "BH ${village.builderHallLevel}"
+                    } else {
+                        null
+                    },
+                    totalBuilders = village.totalBuilderBaseBuilders,
+                    builderUpgrades = village.builderBaseUpgrades,
+                    labUpgrades = village.starLabUpgrades,
+                    baseEpochSeconds = baseEpoch,
+                    pastedAtEpochSeconds = village.pastedAtEpochSeconds,
+                    nowEpochSeconds = nowEpochSeconds,
+                    is24Hour = is24Hour,
+                    isLabMaxed = village.isStarLabMaxed
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                ClashEtchedDivider()
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            ClashBevelButton(
+                text = "Delete Village",
+                leadingIcon = Icons.Default.Delete,
+                onClick = onDeleteClick,
+                style = ClashButtonStyle.RED
+            )
         }
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        ClashBevelButton(
-            text = "Delete village",
-            leadingIcon = Icons.Default.Delete,
-            onClick = onDeleteClick,
-            style = ClashButtonStyle.RED
-        )
     }
 }
 
@@ -155,8 +203,10 @@ fun VillageDetailScreen(
 private fun LastUpdatedAndPasteRow(
     pastedAtEpochSeconds: Long,
     nowEpochSeconds: Long,
+    is24Hour: Boolean,
     onPasteClick: () -> Unit
 ) {
+    val clashColors = ClashTheme.colors
     val isUpdated = pastedAtEpochSeconds > 0L
     val elapsed = if (isUpdated) max(0L, nowEpochSeconds - pastedAtEpochSeconds) else 0L
 
@@ -174,7 +224,11 @@ private fun LastUpdatedAndPasteRow(
     }
 
     val secondaryText = if (isUpdated) {
-        TimeFormatters.formatPastedClockTime(pastedAtEpochSeconds, nowEpochSeconds)
+        TimeFormatters.formatPastedClockTime(
+            pastedAtEpochSeconds = pastedAtEpochSeconds,
+            nowEpochSeconds = nowEpochSeconds,
+            is24Hour = is24Hour
+        )
     } else {
         "Paste village JSON to start"
     }
@@ -187,7 +241,9 @@ private fun LastUpdatedAndPasteRow(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -203,7 +259,7 @@ private fun LastUpdatedAndPasteRow(
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.5.sp
                     ),
-                    color = Color(0xFF261D15),
+                    color = clashColors.primaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -213,7 +269,7 @@ private fun LastUpdatedAndPasteRow(
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.5.sp
                     ),
-                    color = Color(0xFF6B655C),
+                    color = clashColors.secondaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -233,18 +289,12 @@ private fun LastUpdatedAndPasteRow(
 private fun EarliestFreeOrAlreadyFreeBox(
     village: VillageData,
     baseEpochSeconds: Long,
-    nowEpochSeconds: Long
+    nowEpochSeconds: Long,
+    is24Hour: Boolean
 ) {
+    val clashColors = ClashTheme.colors
     val freeDurationSeconds = village.getFreeDurationSeconds(nowEpochSeconds)
-
-    val allActiveUpgrades = (
-            village.builderUpgrades +
-                    village.labUpgrades +
-                    village.builderBaseUpgrades +
-                    village.starLabUpgrades
-            ).filter { it.remainingSeconds(baseEpochSeconds, nowEpochSeconds) > 0L }
-
-    val earliest = allActiveUpgrades.minByOrNull { it.finishEpochSeconds(baseEpochSeconds) }
+    val earliest = village.earliestActiveUpgrade(nowEpochSeconds)
 
     ClashPanelCard {
         Row(
@@ -255,9 +305,9 @@ private fun EarliestFreeOrAlreadyFreeBox(
             if (freeDurationSeconds != null) {
                 val isFresh = freeDurationSeconds < 60L
                 val (freeLabel, timeLabel) = if (isFresh) {
-                    "Free" to "now"
+                    "Free" to "Now"
                 } else {
-                    "Idle for" to TimeFormatters.formatCompactDuration(freeDurationSeconds)
+                    "Idle For" to TimeFormatters.formatCompactDuration(freeDurationSeconds)
                 }
                 ClashOutlinedText(
                     text = freeLabel,
@@ -279,25 +329,77 @@ private fun EarliestFreeOrAlreadyFreeBox(
                 )
             } else if (earliest != null) {
                 val finishEpoch = earliest.finishEpochSeconds(baseEpochSeconds)
-                val formattedClock =
-                    TimeFormatters.formatShortClockTime(finishEpoch, nowEpochSeconds)
-                ClashOutlinedText(
-                    text = "Earliest free",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
-                    outlineWidth = 1.0.dp,
-                    shadowOffset = 0.5.dp,
-                    shadowAlpha = 0.22f,
-                    shadowBlurRadius = 0.5.dp
+                val timeParts = TimeFormatters.formatFinishTimeParts(
+                    finishEpochSeconds = finishEpoch,
+                    nowEpochSeconds = nowEpochSeconds,
+                    is24Hour = is24Hour
                 )
+                if (clashColors.isDark) {
+                    ClashOutlinedText(
+                        text = "Earliest Free",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        outlineWidth = 1.0.dp,
+                        shadowOffset = 0.5.dp,
+                        shadowAlpha = 0.22f,
+                        shadowBlurRadius = 0.5.dp
+                    )
+                } else {
+                    Text(
+                        text = "Earliest Free",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = clashColors.primaryText
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    if (timeParts.dateLabel != null) {
+                        ClashOutlinedText(
+                            text = timeParts.dateLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = ClashGreenBright,
+                            outlineWidth = 0.9.dp,
+                            shadowOffset = 0.4.dp,
+                            shadowAlpha = 0.22f,
+                            shadowBlurRadius = 0.4.dp,
+                            modifier = Modifier.padding(bottom = 1.dp)
+                        )
+                    }
+                    ClashOutlinedText(
+                        text = timeParts.timeText,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = ClashGreenBright,
+                        outlineWidth = 1.1.dp,
+                        shadowOffset = 0.5.dp,
+                        shadowAlpha = 0.22f,
+                        shadowBlurRadius = 0.5.dp
+                    )
+                }
+            } else {
+                if (clashColors.isDark) {
+                    ClashOutlinedText(
+                        text = "All Slots",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Color.White,
+                        outlineWidth = 1.0.dp
+                    )
+                } else {
+                    Text(
+                        text = "All Slots",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = clashColors.primaryText
+                    )
+                }
                 ClashOutlinedText(
-                    text = formattedClock,
+                    text = "Maxed",
                     style = MaterialTheme.typography.titleLarge,
-                    color = ClashGreenBright,
-                    outlineWidth = 1.1.dp,
-                    shadowOffset = 0.5.dp,
-                    shadowAlpha = 0.22f,
-                    shadowBlurRadius = 0.5.dp
+                    color = ClashGoldBright,
+                    outlineWidth = 1.1.dp
                 )
             }
         }
@@ -305,6 +407,7 @@ private fun EarliestFreeOrAlreadyFreeBox(
 }
 
 private data class DisplayActiveBoost(
+    val id: String,
     val title: String,
     val remainingSeconds: Long,
     val totalDurationSeconds: Long,
@@ -326,6 +429,7 @@ private fun getActiveBoostList(
     if (builderPotionRem > 0L) {
         result.add(
             DisplayActiveBoost(
+                id = "boost_builder_potion",
                 title = "Builder Potion (10x)",
                 remainingSeconds = builderPotionRem,
                 totalDurationSeconds = boosts.builderPotionSeconds,
@@ -338,6 +442,7 @@ private fun getActiveBoostList(
     if (labPotionRem > 0L) {
         result.add(
             DisplayActiveBoost(
+                id = "boost_lab_potion",
                 title = "Research Potion (24x)",
                 remainingSeconds = labPotionRem,
                 totalDurationSeconds = boosts.labPotionSeconds,
@@ -350,6 +455,7 @@ private fun getActiveBoostList(
     if (builderSnackRem > 0L) {
         result.add(
             DisplayActiveBoost(
+                id = "boost_builder_bite",
                 title = "Builder Bite (2x)",
                 remainingSeconds = builderSnackRem,
                 totalDurationSeconds = boosts.builderSnackSeconds,
@@ -362,6 +468,7 @@ private fun getActiveBoostList(
     if (labSnackRem > 0L) {
         result.add(
             DisplayActiveBoost(
+                id = "boost_study_soup",
                 title = "Study Soup (4x)",
                 remainingSeconds = labSnackRem,
                 totalDurationSeconds = boosts.labSnackSeconds,
@@ -374,6 +481,7 @@ private fun getActiveBoostList(
     if (clockTowerRem > 0L) {
         result.add(
             DisplayActiveBoost(
+                id = "boost_clock_tower",
                 title = "Clock Tower Boost (10x)",
                 remainingSeconds = clockTowerRem,
                 totalDurationSeconds = boosts.clockTowerBoostSeconds,
@@ -387,13 +495,16 @@ private fun getActiveBoostList(
 
 @Composable
 private fun ActiveBoostsSectionCard(
-    activeBoosts: List<DisplayActiveBoost>
+    activeBoosts: List<DisplayActiveBoost>,
+    nowEpochSeconds: Long,
+    is24Hour: Boolean
 ) {
+    val clashColors = ClashTheme.colors
     ClashPanelCard(
         headerTitle = "Active Boosts",
-        headerColor = Color(0xFF7A4A1E),
-        containerColor = Color(0xFF634B3A),
-        borderColor = Color(0xFF2E2219),
+        headerColor = PanelHeaderBoosts,
+        containerColor = clashColors.panelBody,
+        borderColor = clashColors.panelBorder,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
         headerTrailingContent = {
             ClashCrestBadge(
@@ -415,9 +526,16 @@ private fun ActiveBoostsSectionCard(
                 } else {
                     1f
                 }
+                val endsAtEpoch = nowEpochSeconds + boost.remainingSeconds
+                val timeParts = TimeFormatters.formatFinishTimeParts(
+                    finishEpochSeconds = endsAtEpoch,
+                    nowEpochSeconds = nowEpochSeconds,
+                    is24Hour = is24Hour
+                )
                 ClashUpgradeCapsuleBar(
                     titleText = boost.title,
-                    rightText = TimeFormatters.formatCompactDuration(boost.remainingSeconds),
+                    rightPrefixText = timeParts.dateLabel,
+                    rightText = timeParts.timeText,
                     progress = progress,
                     isActive = true,
                     showStopwatch = true,
@@ -439,10 +557,12 @@ private fun BaseSectionCard(
     baseEpochSeconds: Long,
     pastedAtEpochSeconds: Long,
     nowEpochSeconds: Long,
+    is24Hour: Boolean,
     showLab: Boolean = true,
     isLabMaxed: Boolean = false
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val clashColors = ClashTheme.colors
     val regularBuilders = builderUpgrades.filter { !it.isGoblinHelper }
     val goblinBuilders = builderUpgrades.filter { it.isGoblinHelper }
     val builderSlotCount = max(totalBuilders, regularBuilders.size)
@@ -457,8 +577,8 @@ private fun BaseSectionCard(
     ClashPanelCard(
         headerTitle = title,
         headerColor = headerColor,
-        containerColor = Color(0xFF634B3A),
-        borderColor = Color(0xFF2E2219),
+        containerColor = clashColors.panelBody,
+        borderColor = clashColors.panelBorder,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
         headerTrailingContent = {
             if (levelBadge != null) {
@@ -486,6 +606,7 @@ private fun BaseSectionCard(
                     baseEpochSeconds = baseEpochSeconds,
                     pastedAtEpochSeconds = pastedAtEpochSeconds,
                     nowEpochSeconds = nowEpochSeconds,
+                    is24Hour = is24Hour,
                     referenceMaxSeconds = sectionMaxDuration,
                     fillStyle = ClashCapsuleFillStyle.GREEN
                 )
@@ -498,10 +619,12 @@ private fun BaseSectionCard(
                     baseEpochSeconds = baseEpochSeconds,
                     pastedAtEpochSeconds = pastedAtEpochSeconds,
                     nowEpochSeconds = nowEpochSeconds,
+                    is24Hour = is24Hour,
                     referenceMaxSeconds = sectionMaxDuration,
                     fillStyle = ClashCapsuleFillStyle.GREEN
                 )
             }
+
             if (showLab) {
                 UpgradeSlotRow(
                     slotLabel = "Laboratory",
@@ -509,6 +632,7 @@ private fun BaseSectionCard(
                     baseEpochSeconds = baseEpochSeconds,
                     pastedAtEpochSeconds = pastedAtEpochSeconds,
                     nowEpochSeconds = nowEpochSeconds,
+                    is24Hour = is24Hour,
                     referenceMaxSeconds = sectionMaxDuration,
                     fillStyle = ClashCapsuleFillStyle.ELIXIR,
                     isMaxed = isLabMaxed
@@ -521,12 +645,101 @@ private fun BaseSectionCard(
                         baseEpochSeconds = baseEpochSeconds,
                         pastedAtEpochSeconds = pastedAtEpochSeconds,
                         nowEpochSeconds = nowEpochSeconds,
+                        is24Hour = is24Hour,
                         referenceMaxSeconds = sectionMaxDuration,
                         fillStyle = ClashCapsuleFillStyle.ELIXIR
                     )
                 }
             }
+        }
+    }
+}
 
+@Composable
+private fun PetHouseSectionCard(
+    petUpgrades: List<UpgradeItem>,
+    baseEpochSeconds: Long,
+    pastedAtEpochSeconds: Long,
+    nowEpochSeconds: Long,
+    is24Hour: Boolean
+) {
+    val clashColors = ClashTheme.colors
+    val activePet = petUpgrades.firstOrNull()
+    val maxDuration = petUpgrades
+        .filter { it.remainingSeconds(baseEpochSeconds, nowEpochSeconds) > 0L }
+        .maxOfOrNull { it.durationSecondsAtExport } ?: 0L
+
+    ClashPanelCard(
+        headerTitle = "Pet House",
+        headerColor = PanelHeaderPetHouse,
+        containerColor = clashColors.panelBody,
+        borderColor = clashColors.panelBorder,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+    ) {
+        UpgradeSlotRow(
+            slotLabel = "Pet House",
+            upgrade = activePet,
+            baseEpochSeconds = baseEpochSeconds,
+            pastedAtEpochSeconds = pastedAtEpochSeconds,
+            nowEpochSeconds = nowEpochSeconds,
+            is24Hour = is24Hour,
+            referenceMaxSeconds = maxDuration,
+            fillStyle = ClashCapsuleFillStyle.TEAL
+        )
+    }
+}
+
+@Composable
+private fun HelpersSectionCard(
+    helpers: List<HelperStatus>,
+    baseEpochSeconds: Long,
+    nowEpochSeconds: Long,
+    is24Hour: Boolean
+) {
+    val clashColors = ClashTheme.colors
+
+    ClashPanelCard(
+        headerTitle = "Helper Hut",
+        headerColor = PanelHeaderHelperHut,
+        containerColor = clashColors.panelBody,
+        borderColor = clashColors.panelBorder,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            helpers.forEach { helper ->
+                val remaining = helper.remainingCooldown(baseEpochSeconds, nowEpochSeconds)
+                val isReady = remaining <= 0L
+                val progress = if (!isReady && helper.cooldownSecondsAtExport > 0L) {
+                    (1f - remaining.toFloat() / max(helper.cooldownSecondsAtExport, 82800L).toFloat())
+                        .coerceIn(0.06f, 0.98f)
+                } else {
+                    0f
+                }
+                val timeParts = if (!isReady) {
+                    TimeFormatters.formatFinishTimeParts(
+                        finishEpochSeconds = helper.readyEpochSeconds(baseEpochSeconds),
+                        nowEpochSeconds = nowEpochSeconds,
+                        is24Hour = is24Hour
+                    )
+                } else {
+                    null
+                }
+
+                ClashUpgradeCapsuleBar(
+                    titleText = "${helper.name} (Lv ${helper.level})",
+                    rightPrefixText = timeParts?.dateLabel,
+                    rightText = timeParts?.timeText ?: "Ready",
+                    progress = progress,
+                    isActive = !isReady,
+                    showStopwatch = !isReady,
+                    fillStyle = ClashCapsuleFillStyle.BLUE,
+                    titleColor = if (isReady) Color(0xFFE0D3C3) else Color.White,
+                    rightTextColor = if (isReady) ClashGreenBright else Color.White
+                )
+            }
         }
     }
 }
@@ -538,6 +751,7 @@ private fun UpgradeSlotRow(
     baseEpochSeconds: Long,
     pastedAtEpochSeconds: Long,
     nowEpochSeconds: Long,
+    is24Hour: Boolean,
     referenceMaxSeconds: Long,
     fillStyle: ClashCapsuleFillStyle = ClashCapsuleFillStyle.GREEN,
     isMaxed: Boolean = false
@@ -550,20 +764,24 @@ private fun UpgradeSlotRow(
             nowEpochSeconds = nowEpochSeconds,
             referenceMaxSeconds = referenceMaxSeconds
         )
+        val finishEpoch = upgrade.finishEpochSeconds(baseEpochSeconds)
+        val timeParts = TimeFormatters.formatFinishTimeParts(
+            finishEpochSeconds = finishEpoch,
+            nowEpochSeconds = nowEpochSeconds,
+            is24Hour = is24Hour
+        )
+
         ClashUpgradeCapsuleBar(
             titleText = upgrade.name,
-            rightText = TimeFormatters.formatCompactDuration(remaining),
+            rightPrefixText = timeParts.dateLabel,
+            rightText = timeParts.timeText,
             progress = progress,
             isActive = true,
             showStopwatch = true,
             fillStyle = fillStyle
         )
     } else if (isMaxed) {
-        val titleText = if (upgrade != null) {
-            "${upgrade.name} (Done)"
-        } else {
-            slotLabel
-        }
+        val titleText = upgrade?.name ?: slotLabel
         ClashUpgradeCapsuleBar(
             titleText = titleText,
             rightText = "Maxed",
@@ -574,11 +792,7 @@ private fun UpgradeSlotRow(
             rightTextColor = ClashGoldBright
         )
     } else {
-        val titleText = if (upgrade != null) {
-            "${upgrade.name} (Done)"
-        } else {
-            slotLabel
-        }
+        val titleText = upgrade?.name ?: slotLabel
         val freedEpoch = when {
             upgrade != null -> upgrade.finishEpochSeconds(baseEpochSeconds)
             baseEpochSeconds > 0L -> baseEpochSeconds
@@ -588,12 +802,12 @@ private fun UpgradeSlotRow(
         val freeText = if (freedEpoch > 0L) {
             val elapsedFree = max(0L, nowEpochSeconds - freedEpoch)
             if (elapsedFree >= 60L) {
-                "Idle for ${TimeFormatters.formatCompactDuration(elapsedFree)}"
+                "Idle ${TimeFormatters.formatCompactDuration(elapsedFree)}"
             } else {
-                "Free now"
+                "Free Now"
             }
         } else {
-            "Free now"
+            "Free Now"
         }
 
         ClashUpgradeCapsuleBar(

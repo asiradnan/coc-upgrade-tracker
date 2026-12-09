@@ -7,19 +7,48 @@ import com.asiradnan.cocupgradetracker.data.VillageData
 import com.asiradnan.cocupgradetracker.notifications.UpgradeNotificationScheduler
 import com.asiradnan.cocupgradetracker.widget.TrackerWidgetProvider
 
-data class StoredVillagesSnapshot(
-    val villages: List<VillageData>,
-    val selectedIndex: Int
+enum class ThemeMode(val storageValue: String, val label: String) {
+    SYSTEM("system", "System"),
+    LIGHT("light", "Daylight"),
+    DARK("dark", "Night Village");
+
+    companion object {
+        fun fromStorage(value: String?): ThemeMode =
+            entries.firstOrNull { it.storageValue == value } ?: SYSTEM
+    }
+}
+
+data class AppPreferences(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val autoDetectClipboard: Boolean = true
 )
 
-class VillageRepository(context: Context) {
+data class StoredVillagesSnapshot(
+    val villages: List<VillageData>,
+    val selectedIndex: Int,
+    val preferences: AppPreferences = AppPreferences()
+)
+
+/**
+ * Persistence contract for villages and lightweight app preferences (SharedPreferences-backed;
+ * no database required). Abstracted so [com.asiradnan.cocupgradetracker.ui.TrackerViewModel]
+ * can be thoroughly unit-tested with an in-memory fake.
+ */
+interface VillageStore {
+    fun loadVillages(syncExternal: Boolean = true): StoredVillagesSnapshot
+    fun saveVillages(list: List<VillageData>, selectedIndex: Int)
+    fun saveSelectedIndex(selectedIndex: Int)
+    fun saveThemeMode(themeMode: ThemeMode)
+    fun saveAutoDetectClipboard(enabled: Boolean)
+}
+
+class VillageRepository(context: Context) : VillageStore {
 
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun loadVillages(syncExternal: Boolean = true): StoredVillagesSnapshot {
+    override fun loadVillages(syncExternal: Boolean): StoredVillagesSnapshot {
         val count = prefs.getInt(KEY_VILLAGE_COUNT, 0)
-        val alreadyInitialized = prefs.getBoolean(KEY_SAMPLES_INITIALIZED, false)
         val loaded = mutableListOf<VillageData>()
         val nowSec = System.currentTimeMillis() / 1000L
 
@@ -39,25 +68,13 @@ class VillageRepository(context: Context) {
             }
         }
 
-        if (loaded.isEmpty() && !alreadyInitialized) {
-            val initialPasteSec = nowSec - 180L
-            val sample1 = CocVillageParser.parse(
-                CocVillageParser.generateSampleVillageJson(nowSec),
-                initialPasteSec,
-                "Chief Asir"
-            )
-            val sample2 = CocVillageParser.parse(
-                CocVillageParser.generateSecondSampleVillageJson(nowSec),
-                initialPasteSec,
-                "Mini Village"
-            )
-            if (sample1 is ParseResult.Success) loaded.add(sample1.village)
-            if (sample2 is ParseResult.Success) loaded.add(sample2.village)
-            saveVillages(loaded, 0)
-        }
-
         val selectedIdx = prefs.getInt(KEY_SELECTED_INDEX, 0)
             .coerceIn(0, (loaded.size - 1).coerceAtLeast(0))
+
+        val preferences = AppPreferences(
+            themeMode = ThemeMode.fromStorage(prefs.getString(KEY_THEME_MODE, null)),
+            autoDetectClipboard = prefs.getBoolean(KEY_AUTO_DETECT_CLIPBOARD, true)
+        )
 
         if (syncExternal) {
             UpgradeNotificationScheduler.syncVillages(appContext, loaded)
@@ -66,13 +83,14 @@ class VillageRepository(context: Context) {
 
         return StoredVillagesSnapshot(
             villages = loaded,
-            selectedIndex = selectedIdx
+            selectedIndex = selectedIdx,
+            preferences = preferences
         )
     }
 
-    fun saveVillages(list: List<VillageData>, selectedIndex: Int) {
-        val editor = prefs.edit().clear()
-        editor.putBoolean(KEY_SAMPLES_INITIALIZED, true)
+    override fun saveVillages(list: List<VillageData>, selectedIndex: Int) {
+        val previousCount = prefs.getInt(KEY_VILLAGE_COUNT, 0)
+        val editor = prefs.edit()
         editor.putInt(KEY_VILLAGE_COUNT, list.size)
         editor.putInt(KEY_SELECTED_INDEX, selectedIndex)
         list.forEachIndexed { idx, v ->
@@ -80,16 +98,40 @@ class VillageRepository(context: Context) {
             editor.putString("v_${idx}_json", v.rawJson)
             editor.putLong("v_${idx}_paste", v.pastedAtEpochSeconds)
         }
+        // Remove only stale trailing village keys instead of clearing user preferences
+        for (staleIdx in list.size until previousCount) {
+            editor.remove("v_${staleIdx}_name")
+            editor.remove("v_${staleIdx}_json")
+            editor.remove("v_${staleIdx}_paste")
+        }
         editor.apply()
+
         UpgradeNotificationScheduler.syncVillages(appContext, list)
         TrackerWidgetProvider.updateAllWidgets(appContext)
+    }
+
+    /**
+     * Lightweight selection update used on village switch/swipe: persists selected index
+     * and refreshes widgets without needlessly cancelling/re-scheduling every AlarmManager alarm.
+     */
+    override fun saveSelectedIndex(selectedIndex: Int) {
+        prefs.edit().putInt(KEY_SELECTED_INDEX, selectedIndex).apply()
+        TrackerWidgetProvider.updateAllWidgets(appContext)
+    }
+
+    override fun saveThemeMode(themeMode: ThemeMode) {
+        prefs.edit().putString(KEY_THEME_MODE, themeMode.storageValue).apply()
+    }
+
+    override fun saveAutoDetectClipboard(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_DETECT_CLIPBOARD, enabled).apply()
     }
 
     companion object {
         private const val PREFS_NAME = "coc_upgrade_tracker_prefs_v2"
         private const val KEY_VILLAGE_COUNT = "village_count"
         private const val KEY_SELECTED_INDEX = "selected_village_index"
-        private const val KEY_SAMPLES_INITIALIZED = "samples_initialized"
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_AUTO_DETECT_CLIPBOARD = "auto_detect_clipboard"
     }
 }
-

@@ -51,7 +51,9 @@ private fun displayStyle(
     fontSize = fontSize.sp,
     lineHeight = lineHeight.sp,
     // A little extra tracking leaves room for the black outline between letters
-    letterSpacing = letterSpacing.sp
+    letterSpacing = letterSpacing.sp,
+    // Tabular figures prevent horizontal jitter while 1-second timers tick
+    fontFeatureSettings = "tnum"
 )
 
 val Typography = Typography(

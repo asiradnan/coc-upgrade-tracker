@@ -42,6 +42,11 @@ internal class JsonMap(private val map: Map<String, Any?>) {
 
 internal class MinimalJsonParser(private val input: String) {
     private var pos = 0
+    private var depth = 0
+
+    companion object {
+        private const val MAX_DEPTH = 64
+    }
 
     fun parseRootObject(): JsonMap {
         skipWhitespace()
@@ -67,65 +72,75 @@ internal class MinimalJsonParser(private val input: String) {
     }
 
     private fun parseObject(): Map<String, Any?> {
-        expectChar('{')
-        skipWhitespace()
-        val result = linkedMapOf<String, Any?>()
-        if (pos < input.length && input[pos] == '}') {
-            pos++
-            return result
-        }
-        while (pos < input.length) {
+        if (++depth > MAX_DEPTH) throw IllegalArgumentException("JSON nesting exceeds maximum depth ($MAX_DEPTH)")
+        try {
+            expectChar('{')
             skipWhitespace()
-            val key = parseString()
-            skipWhitespace()
-            expectChar(':')
-            val value = parseValue()
-            result[key] = value
-            skipWhitespace()
-            if (pos < input.length && input[pos] == ',') {
-                pos++
-                skipWhitespace()
-                if (pos < input.length && input[pos] == '}') {
-                    pos++
-                    return result
-                }
-            } else if (pos < input.length && input[pos] == '}') {
+            val result = linkedMapOf<String, Any?>()
+            if (pos < input.length && input[pos] == '}') {
                 pos++
                 return result
-            } else {
-                throw IllegalArgumentException("Expected ',' or '}' in object at position $pos")
             }
+            while (pos < input.length) {
+                skipWhitespace()
+                val key = parseString()
+                skipWhitespace()
+                expectChar(':')
+                val value = parseValue()
+                result[key] = value
+                skipWhitespace()
+                if (pos < input.length && input[pos] == ',') {
+                    pos++
+                    skipWhitespace()
+                    if (pos < input.length && input[pos] == '}') {
+                        pos++
+                        return result
+                    }
+                } else if (pos < input.length && input[pos] == '}') {
+                    pos++
+                    return result
+                } else {
+                    throw IllegalArgumentException("Expected ',' or '}' in object at position $pos")
+                }
+            }
+            throw IllegalArgumentException("Unterminated JSON object")
+        } finally {
+            depth--
         }
-        throw IllegalArgumentException("Unterminated JSON object")
     }
 
     private fun parseArray(): List<Any?> {
-        expectChar('[')
-        skipWhitespace()
-        val result = mutableListOf<Any?>()
-        if (pos < input.length && input[pos] == ']') {
-            pos++
-            return result
-        }
-        while (pos < input.length) {
-            val value = parseValue()
-            result.add(value)
+        if (++depth > MAX_DEPTH) throw IllegalArgumentException("JSON nesting exceeds maximum depth ($MAX_DEPTH)")
+        try {
+            expectChar('[')
             skipWhitespace()
-            if (pos < input.length && input[pos] == ',') {
-                pos++
-                skipWhitespace()
-                if (pos < input.length && input[pos] == ']') {
-                    pos++
-                    return result
-                }
-            } else if (pos < input.length && input[pos] == ']') {
+            val result = mutableListOf<Any?>()
+            if (pos < input.length && input[pos] == ']') {
                 pos++
                 return result
-            } else {
-                throw IllegalArgumentException("Expected ',' or ']' in array at position $pos")
             }
+            while (pos < input.length) {
+                val value = parseValue()
+                result.add(value)
+                skipWhitespace()
+                if (pos < input.length && input[pos] == ',') {
+                    pos++
+                    skipWhitespace()
+                    if (pos < input.length && input[pos] == ']') {
+                        pos++
+                        return result
+                    }
+                } else if (pos < input.length && input[pos] == ']') {
+                    pos++
+                    return result
+                } else {
+                    throw IllegalArgumentException("Expected ',' or ']' in array at position $pos")
+                }
+            }
+            throw IllegalArgumentException("Unterminated JSON array")
+        } finally {
+            depth--
         }
-        throw IllegalArgumentException("Unterminated JSON array")
     }
 
     private fun parseString(): String {

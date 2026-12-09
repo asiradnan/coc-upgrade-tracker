@@ -8,11 +8,32 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.max
 
+data class FinishTimeParts(
+    val dateLabel: String?,
+    val timeText: String
+)
+
 object TimeFormatters {
-    private val shortTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
-    private val exactTimeFormatter = DateTimeFormatter.ofPattern("h:mm:ss a", Locale.getDefault())
-    private val exactDateFormatter = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())
-    private val fullDateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d • h:mm a", Locale.getDefault())
+    private fun shortTimeFormatter(is24Hour: Boolean, locale: Locale): DateTimeFormatter =
+        DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", locale)
+
+    private fun exactTimeFormatter(is24Hour: Boolean, locale: Locale): DateTimeFormatter =
+        DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm:ss" else "h:mm:ss a", locale)
+
+    private fun exactDateFormatter(locale: Locale): DateTimeFormatter =
+        DateTimeFormatter.ofPattern("EEE, MMM d", locale)
+
+    private fun monthDayFormatter(locale: Locale): DateTimeFormatter =
+        DateTimeFormatter.ofPattern("MMM d", locale)
+
+    private fun monthDayYearFormatter(locale: Locale): DateTimeFormatter =
+        DateTimeFormatter.ofPattern("MMM d, yyyy", locale)
+
+    private fun fullDateTimeFormatter(is24Hour: Boolean, locale: Locale): DateTimeFormatter =
+        DateTimeFormatter.ofPattern(
+            if (is24Hour) "EEE, MMM d • HH:mm" else "EEE, MMM d • h:mm a",
+            locale
+        )
 
     fun formatDuration(seconds: Long): String {
         if (seconds <= 0L) return "Done"
@@ -46,45 +67,87 @@ object TimeFormatters {
 
     fun formatClockTimeOnly(
         epochSeconds: Long,
-        zoneId: ZoneId = ZoneId.systemDefault()
+        is24Hour: Boolean = false,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        locale: Locale = Locale.getDefault()
     ): String {
         val zdt = ZonedDateTime.ofInstant(Instant.ofEpochSecond(epochSeconds), zoneId)
-        return zdt.format(shortTimeFormatter).lowercase(Locale.getDefault())
+        val formatted = zdt.format(shortTimeFormatter(is24Hour, locale))
+        return if (is24Hour) formatted else formatted.uppercase(locale)
+    }
+
+    fun formatFinishTimeParts(
+        finishEpochSeconds: Long,
+        nowEpochSeconds: Long,
+        is24Hour: Boolean = false,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        locale: Locale = Locale.getDefault()
+    ): FinishTimeParts {
+        val finishZdt = ZonedDateTime.ofInstant(Instant.ofEpochSecond(finishEpochSeconds), zoneId)
+        val nowZdt = ZonedDateTime.ofInstant(Instant.ofEpochSecond(nowEpochSeconds), zoneId)
+        val finishDate: LocalDate = finishZdt.toLocalDate()
+        val today: LocalDate = nowZdt.toLocalDate()
+
+        val rawTime = finishZdt.format(shortTimeFormatter(is24Hour, locale))
+        val timePart = if (is24Hour) rawTime else rawTime.uppercase(locale)
+        val dateLabel = when (finishDate) {
+            today -> null
+            today.plusDays(1) -> "Tomorrow"
+            else -> finishZdt.format(monthDayFormatter(locale))
+        }
+        return FinishTimeParts(dateLabel = dateLabel, timeText = timePart)
     }
 
     fun formatShortClockTime(
         finishEpochSeconds: Long,
         nowEpochSeconds: Long,
-        zoneId: ZoneId = ZoneId.systemDefault()
+        is24Hour: Boolean = false,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        locale: Locale = Locale.getDefault()
     ): String {
-        val finishZdt = ZonedDateTime.ofInstant(Instant.ofEpochSecond(finishEpochSeconds), zoneId)
-        val nowZdt = ZonedDateTime.ofInstant(Instant.ofEpochSecond(nowEpochSeconds), zoneId)
-        val finishDate: LocalDate = finishZdt.toLocalDate()
-        val today: LocalDate = nowZdt.toLocalDate()
-
-        val timePart = finishZdt.format(shortTimeFormatter).lowercase(Locale.getDefault())
-        return when (finishDate) {
-            today -> timePart
-            today.plusDays(1) -> "$timePart (Tomorrow)"
-            else -> "$timePart (${finishZdt.format(exactDateFormatter)})"
-        }
+        val parts = formatFinishTimeParts(finishEpochSeconds, nowEpochSeconds, is24Hour, zoneId, locale)
+        return if (parts.dateLabel != null) "${parts.dateLabel}, ${parts.timeText}" else parts.timeText
     }
 
     fun formatExactFinishTime(
         finishEpochSeconds: Long,
         nowEpochSeconds: Long,
-        zoneId: ZoneId = ZoneId.systemDefault()
+        is24Hour: Boolean = false,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        locale: Locale = Locale.getDefault()
     ): String {
         val finishZdt = ZonedDateTime.ofInstant(Instant.ofEpochSecond(finishEpochSeconds), zoneId)
         val nowZdt = ZonedDateTime.ofInstant(Instant.ofEpochSecond(nowEpochSeconds), zoneId)
         val finishDate: LocalDate = finishZdt.toLocalDate()
         val today: LocalDate = nowZdt.toLocalDate()
 
-        val timePart = finishZdt.format(exactTimeFormatter)
+        val rawTime = finishZdt.format(shortTimeFormatter(is24Hour, locale))
+        val timePart = if (is24Hour) rawTime else rawTime.uppercase(locale)
         return when (finishDate) {
             today -> "Today at $timePart"
-            today.plusDays(1) -> "Tomorrow at $timePart (${finishZdt.format(DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()))})"
-            else -> "${finishZdt.format(exactDateFormatter)} at $timePart"
+            today.plusDays(1) -> "Tomorrow at $timePart (${finishZdt.format(monthDayFormatter(locale))})"
+            else -> "${finishZdt.format(exactDateFormatter(locale))} at $timePart"
+        }
+    }
+
+    fun formatExactSecondsFinishTime(
+        finishEpochSeconds: Long,
+        nowEpochSeconds: Long,
+        is24Hour: Boolean = false,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        locale: Locale = Locale.getDefault()
+    ): String {
+        val finishZdt = ZonedDateTime.ofInstant(Instant.ofEpochSecond(finishEpochSeconds), zoneId)
+        val nowZdt = ZonedDateTime.ofInstant(Instant.ofEpochSecond(nowEpochSeconds), zoneId)
+        val finishDate: LocalDate = finishZdt.toLocalDate()
+        val today: LocalDate = nowZdt.toLocalDate()
+
+        val rawTime = finishZdt.format(exactTimeFormatter(is24Hour, locale))
+        val timePart = if (is24Hour) rawTime else rawTime.uppercase(locale)
+        return when (finishDate) {
+            today -> "Today at $timePart"
+            today.plusDays(1) -> "Tomorrow at $timePart"
+            else -> "${finishZdt.format(exactDateFormatter(locale))} at $timePart"
         }
     }
 
@@ -101,29 +164,34 @@ object TimeFormatters {
     fun formatPastedClockTime(
         pastedAtEpochSeconds: Long,
         nowEpochSeconds: Long,
-        zoneId: ZoneId = ZoneId.systemDefault()
+        is24Hour: Boolean = false,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        locale: Locale = Locale.getDefault()
     ): String {
         if (pastedAtEpochSeconds <= 0L) return ""
         val pastedZdt = ZonedDateTime.ofInstant(Instant.ofEpochSecond(pastedAtEpochSeconds), zoneId)
         val nowZdt = ZonedDateTime.ofInstant(Instant.ofEpochSecond(nowEpochSeconds), zoneId)
         val pastedDate = pastedZdt.toLocalDate()
         val today = nowZdt.toLocalDate()
-        val clockStr = pastedZdt.format(shortTimeFormatter).lowercase(Locale.getDefault())
+        val rawClock = pastedZdt.format(shortTimeFormatter(is24Hour, locale))
+        val clockStr = if (is24Hour) rawClock else rawClock.uppercase(locale)
 
         return when {
             pastedDate == today -> "Today at $clockStr"
             pastedDate == today.minusDays(1) -> "Yesterday at $clockStr"
-            pastedDate.year == today.year -> "${pastedZdt.format(DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()))} at $clockStr"
-            else -> "${pastedZdt.format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()))} at $clockStr"
+            pastedDate.year == today.year -> "${pastedZdt.format(monthDayFormatter(locale))} at $clockStr"
+            else -> "${pastedZdt.format(monthDayYearFormatter(locale))} at $clockStr"
         }
     }
 
     fun formatFullDateTime(
         epochSeconds: Long,
-        zoneId: ZoneId = ZoneId.systemDefault()
+        is24Hour: Boolean = false,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        locale: Locale = Locale.getDefault()
     ): String {
         val zdt = ZonedDateTime.ofInstant(Instant.ofEpochSecond(epochSeconds), zoneId)
-        return zdt.format(fullDateTimeFormatter)
+        val formatted = zdt.format(fullDateTimeFormatter(is24Hour, locale))
+        return if (is24Hour) formatted else formatted.uppercase(locale)
     }
 }
-

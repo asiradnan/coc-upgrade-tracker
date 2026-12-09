@@ -1,5 +1,8 @@
 package com.asiradnan.cocupgradetracker.ui.components
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -27,6 +30,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -42,17 +47,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -81,6 +89,11 @@ import com.asiradnan.cocupgradetracker.ui.theme.ButtonLimeGlossTop
 import com.asiradnan.cocupgradetracker.ui.theme.ButtonLimeLip
 import com.asiradnan.cocupgradetracker.ui.theme.ButtonLimeTop
 import com.asiradnan.cocupgradetracker.ui.theme.ButtonNeutralBottom
+import com.asiradnan.cocupgradetracker.ui.theme.ButtonNeutralDarkBottom
+import com.asiradnan.cocupgradetracker.ui.theme.ButtonNeutralDarkGlossBottom
+import com.asiradnan.cocupgradetracker.ui.theme.ButtonNeutralDarkGlossTop
+import com.asiradnan.cocupgradetracker.ui.theme.ButtonNeutralDarkLip
+import com.asiradnan.cocupgradetracker.ui.theme.ButtonNeutralDarkTop
 import com.asiradnan.cocupgradetracker.ui.theme.ButtonNeutralGlossBottom
 import com.asiradnan.cocupgradetracker.ui.theme.ButtonNeutralGlossTop
 import com.asiradnan.cocupgradetracker.ui.theme.ButtonNeutralLip
@@ -90,11 +103,12 @@ import com.asiradnan.cocupgradetracker.ui.theme.ButtonRedGlossBottom
 import com.asiradnan.cocupgradetracker.ui.theme.ButtonRedGlossTop
 import com.asiradnan.cocupgradetracker.ui.theme.ButtonRedLip
 import com.asiradnan.cocupgradetracker.ui.theme.ButtonRedTop
+import com.asiradnan.cocupgradetracker.ui.theme.ClashGoldBright
 import com.asiradnan.cocupgradetracker.ui.theme.ClashInkOutline
-import com.asiradnan.cocupgradetracker.ui.theme.MenuDivider
-import com.asiradnan.cocupgradetracker.ui.theme.MenuDividerHighlight
+import com.asiradnan.cocupgradetracker.ui.theme.ClashTheme
 import com.asiradnan.cocupgradetracker.ui.theme.OnButtonDisabled
 import com.asiradnan.cocupgradetracker.ui.theme.OnButtonNeutral
+import com.asiradnan.cocupgradetracker.ui.theme.OnButtonNeutralDark
 import com.asiradnan.cocupgradetracker.ui.theme.PanelHeaderStone
 
 enum class ClashButtonStyle {
@@ -116,7 +130,7 @@ private data class BevelPalette(
     val useDarkShadow: Boolean = true
 )
 
-private fun ClashButtonStyle.toPalette(): BevelPalette = when (this) {
+private fun ClashButtonStyle.toPalette(isDark: Boolean): BevelPalette = when (this) {
     ClashButtonStyle.GREEN -> BevelPalette(
         glossTop = ButtonLimeGlossTop,
         glossBottom = ButtonLimeGlossBottom,
@@ -145,18 +159,30 @@ private fun ClashButtonStyle.toPalette(): BevelPalette = when (this) {
         bottomGradient = ButtonRedBottom,
         bottomLip = ButtonRedLip
     )
-    ClashButtonStyle.NEUTRAL -> BevelPalette(
-        glossTop = ButtonNeutralGlossTop,
-        glossBottom = ButtonNeutralGlossBottom,
-        topGradient = ButtonNeutralTop,
-        bottomGradient = ButtonNeutralBottom,
-        bottomLip = ButtonNeutralLip,
-        contentColor = OnButtonNeutral,
-        useDarkShadow = false
-    )
+    ClashButtonStyle.NEUTRAL -> if (isDark) {
+        BevelPalette(
+            glossTop = ButtonNeutralDarkGlossTop,
+            glossBottom = ButtonNeutralDarkGlossBottom,
+            topGradient = ButtonNeutralDarkTop,
+            bottomGradient = ButtonNeutralDarkBottom,
+            bottomLip = ButtonNeutralDarkLip,
+            border = Color(0xFF0C0E14),
+            contentColor = OnButtonNeutralDark,
+            useDarkShadow = false
+        )
+    } else {
+        BevelPalette(
+            glossTop = ButtonNeutralGlossTop,
+            glossBottom = ButtonNeutralGlossBottom,
+            topGradient = ButtonNeutralTop,
+            bottomGradient = ButtonNeutralBottom,
+            bottomLip = ButtonNeutralLip,
+            contentColor = OnButtonNeutral,
+            useDarkShadow = false
+        )
+    }
 }
 
-/** Shared CoC-grey palette for any disabled bevel button. */
 private val DisabledBevelPalette = BevelPalette(
     glossTop = ButtonDisabledTop,
     glossBottom = ButtonDisabledTop,
@@ -167,21 +193,15 @@ private val DisabledBevelPalette = BevelPalette(
     useDarkShadow = false
 )
 
-val ClashTextShadow = Shadow(
-    color = Color(0xD9000000),
-    offset = Offset(0f, 3f),
-    blurRadius = 1f
+private val PressSpring = spring<Float>(
+    dampingRatio = Spring.DampingRatioMediumBouncy,
+    stiffness = Spring.StiffnessHigh
 )
 
 /**
- * Clash-style text: colored fill with a thick dark outline and a hard 3D downward drop shadow
- * matching the "Music" / "Sound Effects" / "Language" labels in the CoC Settings screen.
- *
- * Drawn as two stacked layers with identical layout:
- *  1. a stroked copy (outline color + density-aware downward extrusion shadow) underneath,
- *  2. the plain filled copy on top, which hides the inner half of the stroke.
- *
- * @param outlineWidth visible outline thickness; [Dp.Unspecified] scales it with the font size.
+ * Clash-style text: colored fill with dark outline and subtle downward shadow.
+ * The background stroked layer is excluded from TalkBack semantics so screen readers
+ * announce the text once.
  */
 @Composable
 fun ClashOutlinedText(
@@ -212,15 +232,13 @@ fun ClashOutlinedText(
             offset = Offset(0f, shadowOffset.toPx()),
             blurRadius = shadowBlurRadius.toPx()
         )
-        // Stroke is centered on the glyph edge and the fill hides the inner half
         (visibleOutlinePx * 2f) to shadow
     }
 
-    // propagateMinConstraints keeps both layers the same size, so textAlign
-    // and ellipsis behave identically when the caller forces a width.
     Box(modifier = modifier, propagateMinConstraints = true) {
         Text(
             text = text,
+            modifier = Modifier.clearAndSetSemantics {},
             style = style.copy(
                 drawStyle = Stroke(
                     width = strokeWidthPx,
@@ -245,26 +263,23 @@ fun ClashOutlinedText(
     }
 }
 
-/**
- * Two-line etched horizontal groove (`1.dp` shadow line on top + `1.dp` light highlight underneath)
- * matching the horizontal divider in the CoC Settings window.
- */
 @Composable
 fun ClashEtchedDivider(
     modifier: Modifier = Modifier
 ) {
+    val clashColors = ClashTheme.colors
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(MenuDivider)
+                .background(clashColors.dividerShadow)
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(MenuDividerHighlight)
+                .background(clashColors.dividerHighlight)
         )
     }
 }
@@ -283,7 +298,6 @@ private fun Modifier.clashBevelBackground(
     val halfStroke = strokePx / 2f
     val lipPx = if (isPressed || !enabled) 1.5.dp.toPx() else 3.5.dp.toPx()
 
-    // 1. Soft outer drop shadow underneath button on the light stone panel
     if (!isPressed) {
         drawRoundRect(
             color = Color.Black.copy(alpha = shadowAlpha),
@@ -293,7 +307,6 @@ private fun Modifier.clashBevelBackground(
         )
     }
 
-    // 2. Full-button dark 3D bottom lip fill
     drawRoundRect(
         color = palette.bottomLip,
         topLeft = Offset(halfStroke, halfStroke),
@@ -301,7 +314,6 @@ private fun Modifier.clashBevelBackground(
         cornerRadius = CornerRadius(cornerPx, cornerPx)
     )
 
-    // 3. Main body gradient above the bottom bevel lip
     val bodyHeight = (size.height - strokePx - lipPx).coerceAtLeast(0f)
     val bodyCorner = (cornerPx - halfStroke).coerceAtLeast(2f)
     drawRoundRect(
@@ -315,7 +327,6 @@ private fun Modifier.clashBevelBackground(
         cornerRadius = CornerRadius(bodyCorner, bodyCorner)
     )
 
-    // 4. Inset gloss / highlight
     if (enabled && bodyHeight > 4f) {
         if (showGlossPill) {
             val glossInsetX = 3.5.dp.toPx()
@@ -335,7 +346,6 @@ private fun Modifier.clashBevelBackground(
                 cornerRadius = CornerRadius(glossCorner, glossCorner)
             )
         } else {
-            // Sleek, clean top-edge glass shine for icon buttons (clean, high-contrast, no awkward white block)
             val highlightHeight = 3.dp.toPx().coerceAtMost(bodyHeight * 0.25f)
             drawRoundRect(
                 brush = Brush.verticalGradient(
@@ -354,7 +364,6 @@ private fun Modifier.clashBevelBackground(
         }
     }
 
-    // 5. Crisp outer black outline
     drawRoundRect(
         color = palette.border,
         topLeft = Offset(halfStroke, halfStroke),
@@ -376,18 +385,30 @@ fun ClashBevelButton(
     leadingIcon: ImageVector? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
 ) {
-    val palette = if (enabled) style.toPalette() else DisabledBevelPalette
+    val isDark = ClashTheme.colors.isDark
+    val palette = if (enabled) style.toPalette(isDark) else DisabledBevelPalette
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val shape = RoundedCornerShape(10.dp)
 
-    val topOffset = if (isPressed && enabled) 2.dp else 0.dp
-    val bottomLipPadding = if (isPressed || !enabled) 1.dp else 2.5.dp
+    val pressFraction by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 1f else 0f,
+        animationSpec = PressSpring,
+        label = "bevelButtonPress"
+    )
+    val pressOffsetPx = with(density) { 2.dp.toPx() }
 
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .padding(top = topOffset)
+            .graphicsLayer {
+                translationY = pressFraction * pressOffsetPx
+                val scale = 1f - (pressFraction * 0.02f)
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(shape)
             .clashBevelBackground(
                 palette = palette,
@@ -399,9 +420,12 @@ fun ClashBevelButton(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
-                onClick = onClick
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                }
             )
-            .padding(bottom = bottomLipPadding),
+            .padding(bottom = 2.5.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
@@ -422,14 +446,16 @@ fun ClashBevelButton(
                     text = text,
                     style = MaterialTheme.typography.labelLarge,
                     color = palette.contentColor,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             } else {
                 Text(
                     text = text,
                     style = MaterialTheme.typography.labelLarge,
                     color = palette.contentColor,
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -446,19 +472,31 @@ fun ClashBevelIconButton(
     enabled: Boolean = true,
     buttonSize: Dp = 40.dp
 ) {
-    val palette = if (enabled) style.toPalette() else DisabledBevelPalette
+    val isDark = ClashTheme.colors.isDark
+    val palette = if (enabled) style.toPalette(isDark) else DisabledBevelPalette
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val shape = RoundedCornerShape(10.dp)
 
-    val topOffset = if (isPressed && enabled) 2.dp else 0.dp
-    val bottomLipPadding = if (isPressed || !enabled) 1.dp else 2.5.dp
+    val pressFraction by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 1f else 0f,
+        animationSpec = PressSpring,
+        label = "bevelIconPress"
+    )
+    val pressOffsetPx = with(density) { 2.dp.toPx() }
 
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .size(buttonSize)
-            .padding(top = topOffset)
+            .graphicsLayer {
+                translationY = pressFraction * pressOffsetPx
+                val scale = 1f - (pressFraction * 0.03f)
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(shape)
             .clashBevelBackground(
                 palette = palette,
@@ -473,12 +511,14 @@ fun ClashBevelIconButton(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
-                onClick = onClick
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                }
             )
-            .padding(bottom = bottomLipPadding),
+            .padding(bottom = 2.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Subtle drop shadow behind the white icon for embossed 3D tactile depth
         Icon(
             imageVector = icon,
             contentDescription = null,
@@ -496,11 +536,6 @@ fun ClashBevelIconButton(
     }
 }
 
-/**
- * Tactile Clash bevel card designed for interactive list rows (e.g. Village summary cards).
- * Features a warm cream stone face, darker 3D bevel bottom lip, soft drop shadow, and
- * in-game press down animation on tap.
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ClashBevelCard(
@@ -508,24 +543,33 @@ fun ClashBevelCard(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = true,
-    backgroundColor: Color = Color(0xFFFAF8F5),
-    bottomLipColor: Color = Color(0xFFC7C3B7),
-    borderColor: Color = ClashInkOutline,
+    backgroundColor: Color = ClashTheme.colors.cardFace,
+    bottomLipColor: Color = ClashTheme.colors.cardLip,
+    borderColor: Color = ClashTheme.colors.cardBorder,
     shape: RoundedCornerShape = RoundedCornerShape(12.dp),
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     content: @Composable RowScope.() -> Unit
 ) {
+    val clashColors = ClashTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
 
     val actualPressed = enabled && isPressed
-    val topOffset = if (actualPressed) 2.dp else 0.dp
-    val bottomLipPadding = if (actualPressed) 1.dp else 3.5.dp
+    val pressFraction by animateFloatAsState(
+        targetValue = if (actualPressed) 1f else 0f,
+        animationSpec = PressSpring,
+        label = "bevelCardPress"
+    )
+    val pressOffsetPx = with(density) { 2.dp.toPx() }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = topOffset)
+            .graphicsLayer {
+                translationY = pressFraction * pressOffsetPx
+            }
             .clip(shape)
             .drawWithContent {
                 val cornerPx = 12.dp.toPx()
@@ -533,7 +577,6 @@ fun ClashBevelCard(
                 val halfStroke = strokePx / 2f
                 val lipPx = if (actualPressed) 1.5.dp.toPx() else 3.5.dp.toPx()
 
-                // Soft outer drop shadow underneath
                 if (!actualPressed) {
                     drawRoundRect(
                         color = Color(0x22000000),
@@ -543,7 +586,6 @@ fun ClashBevelCard(
                     )
                 }
 
-                // Full-card dark bevel lip fill
                 drawRoundRect(
                     color = bottomLipColor,
                     topLeft = Offset(halfStroke, halfStroke),
@@ -551,7 +593,6 @@ fun ClashBevelCard(
                     cornerRadius = CornerRadius(cornerPx, cornerPx)
                 )
 
-                // Main body face
                 val bodyHeight = (size.height - strokePx - lipPx).coerceAtLeast(0f)
                 val bodyCorner = (cornerPx - halfStroke).coerceAtLeast(2f)
                 drawRoundRect(
@@ -561,17 +602,15 @@ fun ClashBevelCard(
                     cornerRadius = CornerRadius(bodyCorner, bodyCorner)
                 )
 
-                // Subtle top edge gloss line
                 if (bodyHeight > 4f) {
                     drawRoundRect(
-                        color = Color(0x45FFFFFF),
+                        color = clashColors.cardTopHighlight,
                         topLeft = Offset(halfStroke + 2.dp.toPx(), halfStroke + 1.dp.toPx()),
                         size = Size((size.width - strokePx - 4.dp.toPx()).coerceAtLeast(0f), 2.5.dp.toPx()),
                         cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
                     )
                 }
 
-                // Crisp dark border
                 drawRoundRect(
                     color = borderColor,
                     topLeft = Offset(halfStroke, halfStroke),
@@ -588,13 +627,18 @@ fun ClashBevelCard(
                         interactionSource = interactionSource,
                         indication = null,
                         onClick = onClick,
-                        onLongClick = onLongClick
+                        onLongClick = onLongClick?.let { longAction ->
+                            {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                longAction()
+                            }
+                        }
                     )
                 } else {
                     Modifier
                 }
             )
-            .padding(bottom = bottomLipPadding)
+            .padding(bottom = 3.5.dp)
     ) {
         Row(
             modifier = Modifier
@@ -614,7 +658,7 @@ fun ClashPanelCard(
     headerColor: Color = PanelHeaderStone,
     headerTrailingContent: (@Composable RowScope.() -> Unit)? = null,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = ClashInkOutline,
+    borderColor: Color = ClashTheme.colors.cardBorder,
     shape: Shape = MaterialTheme.shapes.large,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     content: @Composable ColumnScope.() -> Unit
@@ -683,46 +727,6 @@ fun ClashPanelCard(
 }
 
 @Composable
-fun ClashProgressBar(
-    progress: Float,
-    modifier: Modifier = Modifier,
-    fillColor: Color = MaterialTheme.colorScheme.primary,
-    trackColor: Color = Color(0xFF332D25),
-    borderColor: Color = Color(0xFF241F19),
-    height: Dp = 10.dp
-) {
-    val clamped = progress.coerceIn(0f, 1f)
-    val shape = RoundedCornerShape(height / 2)
-
-    Box(
-        modifier = modifier
-            .height(height)
-            .clip(shape)
-            .background(trackColor)
-            .border(1.2.dp, borderColor, shape)
-            .padding(1.2.dp)
-    ) {
-        if (clamped > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(clamped)
-                    .fillMaxHeight()
-                    .clip(shape)
-                    .background(fillColor)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(0.38f)
-                        .background(Color.White.copy(alpha = 0.32f))
-                        .align(Alignment.TopCenter)
-                )
-            }
-        }
-    }
-}
-
-@Composable
 fun ClashCrestBadge(
     text: String,
     modifier: Modifier = Modifier,
@@ -757,9 +761,6 @@ fun ClashCrestBadge(
     }
 }
 
-/**
- * Maps a Town Hall level (1..19) to its bundled drawable resource from coc_assets/townhalls.
- */
 fun getTownHallDrawableRes(townHallLevel: Int): Int {
     return when (townHallLevel.coerceIn(1, 19)) {
         1 -> R.drawable.th_1
@@ -785,9 +786,6 @@ fun getTownHallDrawableRes(townHallLevel: Int): Int {
     }
 }
 
-/**
- * Town Hall visual image asset loaded from coc_assets/townhalls.
- */
 @Composable
 fun ClashTownHallImage(
     townHallLevel: Int,
@@ -803,21 +801,9 @@ fun ClashTownHallImage(
 }
 
 @Composable
-fun ClashTownHallIcon(
-    townHallLevel: Int,
-    modifier: Modifier = Modifier,
-    isUninitialized: Boolean = false
-) {
-    ClashTownHallImage(
-        townHallLevel = townHallLevel,
-        modifier = modifier
-    )
-}
-
-@Composable
 fun ClashStopwatchIcon(
     modifier: Modifier = Modifier,
-    size: Dp = 24.dp
+    size: Dp = 20.dp
 ) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
@@ -825,7 +811,6 @@ fun ClashStopwatchIcon(
         val center = Offset(w * 0.5f, h * 0.54f)
         val radius = w * 0.38f
 
-        // Top crown ring / stem
         drawCircle(
             color = Color(0xFF1A120B),
             radius = w * 0.12f,
@@ -837,14 +822,12 @@ fun ClashStopwatchIcon(
             center = Offset(w * 0.5f, h * 0.13f)
         )
 
-        // Outer dark outline
         drawCircle(
             color = Color(0xFF1A120B),
             radius = radius + 2.dp.toPx(),
             center = center
         )
 
-        // Gold metallic case
         drawCircle(
             brush = Brush.verticalGradient(
                 colors = listOf(Color(0xFFFFDF70), Color(0xFFD98A16)),
@@ -855,7 +838,6 @@ fun ClashStopwatchIcon(
             center = center
         )
 
-        // Inner cream dial face
         val faceRadius = radius * 0.76f
         drawCircle(
             color = Color(0xFFFCF2D9),
@@ -863,7 +845,6 @@ fun ClashStopwatchIcon(
             center = center
         )
 
-        // Subtle inner rim shadow
         drawCircle(
             color = Color(0xFFB87914),
             radius = faceRadius,
@@ -871,7 +852,6 @@ fun ClashStopwatchIcon(
             style = Stroke(width = 1.dp.toPx())
         )
 
-        // Clock hands
         drawLine(
             color = Color(0xFF2B1E14),
             start = center,
@@ -898,7 +878,8 @@ enum class ClashCapsuleFillStyle {
     GREEN,
     ELIXIR,
     GOLD,
-    BLUE
+    BLUE,
+    TEAL
 }
 
 @Composable
@@ -907,6 +888,7 @@ fun ClashUpgradeCapsuleBar(
     rightText: String,
     progress: Float,
     modifier: Modifier = Modifier,
+    rightPrefixText: String? = null,
     isActive: Boolean = true,
     showStopwatch: Boolean = isActive,
     fillStyle: ClashCapsuleFillStyle = ClashCapsuleFillStyle.GREEN,
@@ -915,25 +897,36 @@ fun ClashUpgradeCapsuleBar(
     height: Dp = 36.dp
 ) {
     val shape = RoundedCornerShape(8.dp)
-    val clampedProgress = if (isActive) progress.coerceIn(0.04f, 1f) else 0f
+    val targetProgress = if (isActive) progress.coerceIn(0.04f, 1f) else 0f
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "capsuleProgress"
+    )
 
     val topFillColors = when (fillStyle) {
         ClashCapsuleFillStyle.GREEN -> listOf(Color(0xFF84F040), Color(0xFF6CD62B))
         ClashCapsuleFillStyle.ELIXIR -> listOf(Color(0xFFF564E8), Color(0xFFDE42CF))
         ClashCapsuleFillStyle.GOLD -> listOf(Color(0xFFFFDD44), Color(0xFFFFAE19))
         ClashCapsuleFillStyle.BLUE -> listOf(Color(0xFF66C8FF), Color(0xFF269DFF))
+        ClashCapsuleFillStyle.TEAL -> listOf(Color(0xFF4CE4D4), Color(0xFF20B8AE))
     }
     val bottomFillColors = when (fillStyle) {
         ClashCapsuleFillStyle.GREEN -> listOf(Color(0xFF4EB31B), Color(0xFF3D9412))
         ClashCapsuleFillStyle.ELIXIR -> listOf(Color(0xFFB825AB), Color(0xFF8F1484))
         ClashCapsuleFillStyle.GOLD -> listOf(Color(0xFFE59412), Color(0xFFB86E00))
         ClashCapsuleFillStyle.BLUE -> listOf(Color(0xFF1976D2), Color(0xFF0F56A4))
+        ClashCapsuleFillStyle.TEAL -> listOf(Color(0xFF138F89), Color(0xFF0D6E6B))
     }
     val edgeHighlightColor = when (fillStyle) {
-        ClashCapsuleFillStyle.GREEN -> Color(0xFFB8FF5C)
-        ClashCapsuleFillStyle.ELIXIR -> Color(0xFFFF99F6)
-        ClashCapsuleFillStyle.GOLD -> Color(0xFFFFF199)
-        ClashCapsuleFillStyle.BLUE -> Color(0xFFA6E3FF)
+        ClashCapsuleFillStyle.GREEN -> Color(0x66B8FF5C)
+        ClashCapsuleFillStyle.ELIXIR -> Color(0x66FF99F6)
+        ClashCapsuleFillStyle.GOLD -> Color(0x66FFF199)
+        ClashCapsuleFillStyle.BLUE -> Color(0x66A6E3FF)
+        ClashCapsuleFillStyle.TEAL -> Color(0x669CFBF0)
     }
 
     Box(
@@ -945,7 +938,7 @@ fun ClashUpgradeCapsuleBar(
             .padding(2.dp)
             .clip(RoundedCornerShape(6.dp))
     ) {
-        // Dark espresso-brown recessed two-tone track
+        // Recessed espresso track
         Column(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
@@ -961,11 +954,11 @@ fun ClashUpgradeCapsuleBar(
             )
         }
 
-        // Glossy Clash progress fill (Green or Elixir)
-        if (clampedProgress > 0f) {
+        // Glossy Clash progress fill
+        if (animatedProgress > 0f) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(clampedProgress)
+                    .fillMaxWidth(animatedProgress)
                     .fillMaxHeight()
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -983,11 +976,10 @@ fun ClashUpgradeCapsuleBar(
                     )
                 }
 
-                // Bright right-edge highlight bar
-                if (clampedProgress < 0.99f) {
+                if (animatedProgress < 0.99f) {
                     Box(
                         modifier = Modifier
-                            .width(2.5.dp)
+                            .width(1.5.dp)
                             .fillMaxHeight()
                             .background(edgeHighlightColor)
                             .align(Alignment.CenterEnd)
@@ -996,7 +988,7 @@ fun ClashUpgradeCapsuleBar(
             }
         }
 
-        // Overlaid text + pocket watch icon
+        // Clean in-game overlaid text + pocket watch icon
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -1008,9 +1000,9 @@ fun ClashUpgradeCapsuleBar(
                 text = titleText,
                 style = MaterialTheme.typography.titleSmall,
                 color = titleColor,
-                outlineWidth = 1.0.dp,
+                outlineWidth = 1.1.dp,
                 shadowOffset = 0.5.dp,
-                shadowAlpha = 0.22f,
+                shadowAlpha = 0.28f,
                 shadowBlurRadius = 0.5.dp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1023,16 +1015,37 @@ fun ClashUpgradeCapsuleBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                ClashOutlinedText(
-                    text = rightText,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = rightTextColor,
-                    outlineWidth = 1.0.dp,
-                    shadowOffset = 0.5.dp,
-                    shadowAlpha = 0.22f,
-                    shadowBlurRadius = 0.5.dp,
-                    maxLines = 1
-                )
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (!rightPrefixText.isNullOrBlank()) {
+                        ClashOutlinedText(
+                            text = rightPrefixText,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = rightTextColor.copy(alpha = 0.9f),
+                            outlineWidth = 0.9.dp,
+                            shadowOffset = 0.4.dp,
+                            shadowAlpha = 0.28f,
+                            shadowBlurRadius = 0.4.dp,
+                            maxLines = 1,
+                            modifier = Modifier.padding(bottom = 1.dp)
+                        )
+                    }
+                    ClashOutlinedText(
+                        text = rightText,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = rightTextColor,
+                        outlineWidth = 1.2.dp,
+                        shadowOffset = 0.6.dp,
+                        shadowAlpha = 0.35f,
+                        shadowBlurRadius = 0.6.dp,
+                        maxLines = 1
+                    )
+                }
                 if (showStopwatch) {
                     ClashStopwatchIcon(size = 20.dp)
                 }
@@ -1041,5 +1054,55 @@ fun ClashUpgradeCapsuleBar(
     }
 }
 
-
-
+@Composable
+fun ClashSnackbarHost(
+    hostState: SnackbarHostState,
+    modifier: Modifier = Modifier
+) {
+    val clashColors = ClashTheme.colors
+    SnackbarHost(
+        hostState = hostState,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    ) { data ->
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = clashColors.snackbarBackground,
+            border = BorderStroke(2.dp, clashColors.snackbarBorder),
+            shadowElevation = 6.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = data.visuals.message,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.5.sp
+                    ),
+                    color = Color.White,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 10.dp),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val actionLabel = data.visuals.actionLabel
+                if (!actionLabel.isNullOrBlank()) {
+                    Text(
+                        text = actionLabel.uppercase(),
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
+                        color = ClashGoldBright,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { data.performAction() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+    }
+}

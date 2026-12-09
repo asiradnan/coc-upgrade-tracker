@@ -35,6 +35,15 @@ object UpgradeNotificationScheduler {
     const val EXTRA_UPGRADE_NAME = "extra_upgrade_name"
     const val EXTRA_LEVEL_TEXT = "extra_level_text"
 
+    fun canScheduleExactAlarms(context: Context): Boolean {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            alarmManager.canScheduleExactAlarms()
+        } else {
+            true
+        }
+    }
+
     fun ensureNotificationChannel(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
@@ -94,6 +103,7 @@ object UpgradeNotificationScheduler {
             val trackedUpgrades =
                 village.builderUpgrades +
                     village.labUpgrades +
+                    village.petUpgrades +
                     village.builderBaseUpgrades +
                     village.starLabUpgrades
 
@@ -240,7 +250,7 @@ object UpgradeNotificationScheduler {
         }
 
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher_round)
+            .setSmallIcon(R.drawable.ic_stat_upgrade)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
