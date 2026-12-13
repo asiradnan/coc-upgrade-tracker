@@ -1,5 +1,6 @@
 package com.asiradnan.cocupgradetracker.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,10 +30,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.asiradnan.cocupgradetracker.R
 import com.asiradnan.cocupgradetracker.ui.theme.ClashBlue
 import com.asiradnan.cocupgradetracker.ui.theme.ClashTheme
 
@@ -51,15 +56,36 @@ fun HomeTopAppBar(
                 actionIconContentColor = colorScheme.onBackground
             ),
             title = {
-                ClashOutlinedText(
-                    text = "COC Upgrade Tracker",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontSize = 17.sp,
-                        letterSpacing = 0.sp
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    val logoShape = RoundedCornerShape(8.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(logoShape)
+                            .background(Color(0xFFF3E5CB))
+                            .border(1.5.dp, ClashTheme.colors.cardBorder, logoShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_launcher_foreground),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+                    ClashOutlinedText(
+                        text = "COC Upgrade Tracker",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 17.sp,
+                            letterSpacing = 0.sp
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             },
             actions = {
                 ClashBevelIconButton(

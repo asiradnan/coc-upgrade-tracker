@@ -16,9 +16,9 @@ Android app for tracking **Clash of Clans** upgrade timers across multiple accou
 
 ## Screenshots
 
-| Home | Village Detail |
-| :---: | :---: |
-| ![Home Screen](screenshots/phone/coc_upgrade_tracker_home.png) | ![Village Detail](screenshots/phone/coc_upgrade_tracker_detail.png) |
+| Home (Light) | Village Detail (Light) | Home (Dark) | Village Detail (Dark) |
+| :---: | :---: | :---: | :---: |
+| ![Home Screen Light](screenshots/phone/coc_upgrade_tracker_home.png) | ![Village Detail Light](screenshots/phone/coc_upgrade_tracker_detail.png) | ![Home Screen Dark](screenshots/phone/coc_upgrade_tracker_home_dark.png) | ![Village Detail Dark](screenshots/phone/coc_upgrade_tracker_detail_dark.png) |
 
 ## Project structure
 
