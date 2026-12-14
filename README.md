@@ -2,6 +2,8 @@
 
 Offline Android app for tracking Clash of Clans upgrade timers across multiple accounts using the official in-game Data Export JSON. Runs completely locally without internet permission or a backend.
 
+Available on [Google Play](https://play.google.com/store/apps/details?id=com.asiradnan.cocupgradetracker).
+
 ## Screenshots
 
 <p align="center">

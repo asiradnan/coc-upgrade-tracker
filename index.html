@@ -3,437 +3,536 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Privacy Policy - COC Upgrade Tracker</title>
-  <meta name="description" content="Privacy Policy for COC Upgrade Tracker Android application. Learn how your data is handled locally and securely.">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>COC Upgrade Tracker</title>
+  <meta name="description" content="Track Clash of Clans builders, lab research, pets, and boosts across all your villages. Works offline on Android with no login or ads.">
   <meta name="robots" content="index, follow">
+  <link rel="icon" type="image/png" href="app/src/main/ic_launcher-playstore.png">
   <style>
-    :root {
-      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
-      --bg-page: #0f141c;
-      --bg-card: #18202c;
-      --bg-card-alt: #1f2a3a;
-      --border-color: #2b384c;
-      --text-main: #f0f4f8;
-      --text-muted: #9bb0c6;
-      --accent: #f59e0b;
-      --accent-glow: rgba(245, 158, 11, 0.15);
-      --accent-success: #10b981;
-      --badge-bg: rgba(16, 185, 129, 0.15);
-      --badge-border: rgba(16, 185, 129, 0.35);
-      --badge-text: #34d399;
-      --max-width: 820px;
-      color-scheme: dark light;
+    @font-face {
+      font-family: "ClashDisplay";
+      src: url("app/src/main/res/font/clash_bold.ttf") format("truetype");
+      font-weight: 700;
+      font-display: swap;
     }
 
-    @media (prefers-color-scheme: light) {
-      :root {
-        --bg-page: #f8fafc;
-        --bg-card: #ffffff;
-        --bg-card-alt: #f1f5f9;
-        --border-color: #e2e8f0;
-        --text-main: #0f172a;
-        --text-muted: #475569;
-        --accent: #d97706;
-        --accent-glow: rgba(217, 119, 6, 0.12);
-        --accent-success: #059669;
-        --badge-bg: rgba(5, 150, 105, 0.1);
-        --badge-border: rgba(5, 150, 105, 0.3);
-        --badge-text: #047857;
+    :root {
+      --bg-light: #f3f1ec;
+      --bg-dark: #1c1916;
+      --ink-light: #231e19;
+      --ink-dark: #f3efe8;
+      --muted-light: #625a51;
+      --muted-dark: #b5aba0;
+      --line-light: #ded8cc;
+      --line-dark: #38312b;
+      --surface-light: #ebe7de;
+      --surface-dark: #27221d;
+      --gold-light: #965b06;
+      --gold-dark: #f0b034;
+
+      --bg: var(--bg-light);
+      --ink: var(--ink-light);
+      --muted: var(--muted-light);
+      --line: var(--line-light);
+      --surface: var(--surface-light);
+      --gold: var(--gold-light);
+
+      @media (prefers-color-scheme: dark) {
+        --bg: var(--bg-dark);
+        --ink: var(--ink-dark);
+        --muted: var(--muted-dark);
+        --line: var(--line-dark);
+        --surface: var(--surface-dark);
+        --gold: var(--gold-dark);
+      }
+
+      @supports (color: light-dark(white, black)) {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --ink: light-dark(var(--ink-light), var(--ink-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --line: light-dark(var(--line-light), var(--line-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --gold: light-dark(var(--gold-light), var(--gold-dark));
+      }
+
+      color-scheme: light dark;
+      accent-color: var(--gold);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    /* Theme-aware screenshots and toggle icon */
+    .only-dark {
+      display: none;
+    }
+
+    .only-light {
+      display: block;
+    }
+
+    .theme-toggle .only-light {
+      display: inline-flex;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .only-light {
+        display: none;
+      }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .only-dark {
+        display: block;
+      }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .only-dark {
+        display: inline-flex;
       }
     }
 
-    * {
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .only-light {
+      display: none;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .only-dark {
+      display: block;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .only-dark {
+      display: inline-flex;
+    }
+
+    *, *::before, *::after {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
     }
 
     body {
-      font-family: var(--font-family);
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      line-height: 1.68;
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
       font-size: 16px;
-      padding: 32px 16px 64px 16px;
       -webkit-font-smoothing: antialiased;
     }
 
-    .container {
-      max-width: var(--max-width);
-      margin: 0 auto;
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
     }
 
-    header {
-      background: linear-gradient(180deg, var(--bg-card-alt) 0%, var(--bg-card) 100%);
-      border: 1px solid var(--border-color);
-      border-radius: 16px;
-      padding: 36px 32px;
-      margin-bottom: 28px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-      position: relative;
-      overflow: hidden;
-    }
-
-    header::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 4px;
-      background: linear-gradient(90deg, #f59e0b, #ef4444, #10b981);
-    }
-
-    .app-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--badge-bg);
-      border: 1px solid var(--badge-border);
-      color: var(--badge-text);
-      font-size: 13px;
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 50;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: var(--bg);
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      padding: 4px 12px;
-      border-radius: 999px;
-      margin-bottom: 14px;
-    }
-
-    .app-badge::before {
-      content: "";
-      display: inline-block;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background-color: var(--badge-text);
-    }
-
-    h1 {
-      font-size: 2rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 8px;
-      color: var(--text-main);
-    }
-
-    .subtitle {
-      color: var(--text-muted);
-      font-size: 0.95rem;
-    }
-
-    .highlight-card {
-      background-color: var(--bg-card);
-      border: 1px solid var(--accent);
-      background: linear-gradient(135deg, var(--bg-card) 0%, var(--accent-glow) 100%);
-      border-radius: 14px;
-      padding: 20px 24px;
-      margin-bottom: 28px;
-      display: flex;
-      gap: 16px;
-      align-items: flex-start;
-    }
-
-    .highlight-icon {
-      font-size: 28px;
-      line-height: 1;
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-
-    .highlight-content h2 {
-      font-size: 1.1rem;
-      margin-bottom: 4px;
-      color: var(--text-main);
-    }
-
-    .highlight-content p {
-      font-size: 0.95rem;
-      color: var(--text-muted);
-      margin: 0;
-    }
-
-    main {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 16px;
-      padding: 36px 32px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-    }
-
-    section {
-      margin-bottom: 32px;
-    }
-
-    section:last-of-type {
-      margin-bottom: 0;
-    }
-
-    h2 {
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      margin-bottom: 12px;
-      color: var(--text-main);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    p {
-      color: var(--text-muted);
-      margin-bottom: 12px;
-    }
-
-    p:last-child {
-      margin-bottom: 0;
-    }
-
-    ul {
-      margin: 10px 0 16px 24px;
-      color: var(--text-muted);
-    }
-
-    li {
-      margin-bottom: 8px;
-    }
-
-    li strong {
-      color: var(--text-main);
-    }
-
-    .key-points-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin: 16px 0;
-    }
-
-    .key-box {
-      background-color: var(--bg-card-alt);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 16px;
-    }
-
-    .key-box-title {
-      font-weight: 700;
-      font-size: 0.9rem;
-      color: var(--text-main);
-      margin-bottom: 4px;
-    }
-
-    .key-box-desc {
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      margin: 0;
-    }
-
-    .disclaimer-box {
-      background-color: var(--bg-card-alt);
-      border-left: 4px solid var(--accent);
-      border-radius: 4px 10px 10px 4px;
-      padding: 16px 20px;
-      margin-top: 14px;
-    }
-
-    .disclaimer-box p {
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      margin: 0;
-    }
-
-    footer {
-      text-align: center;
-      margin-top: 36px;
-      padding: 0 16px;
-      color: var(--text-muted);
-      font-size: 0.875rem;
-    }
-
-    footer a {
-      color: var(--accent);
       text-decoration: none;
     }
 
-    footer a:hover {
+    :where(a:any-link, button):focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 3px;
+    }
+
+    .page {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 72px 32px 48px;
+      position: relative;
+    }
+
+    /* Discreet corner theme switch */
+    .theme-toggle {
+      position: absolute;
+      top: 20px;
+      right: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 38px;
+      min-block-size: 38px;
+      padding: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .theme-toggle:hover {
+      color: var(--ink);
+      background-color: var(--surface);
+    }
+
+    .theme-toggle svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Left-Intro / Right-Screenshots Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 56px;
+      align-items: center;
+      padding-top: 8px;
+    }
+
+    .app-icon {
+      width: 82px;
+      height: 82px;
+      border-radius: 20px;
+      border: 2px solid #231e19;
+      box-shadow: 0 8px 20px rgba(24, 19, 15, 0.14);
+      display: block;
+      margin: 0 0 24px;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-family: "ClashDisplay", var(--font-sans);
+      font-size: clamp(2rem, 3.6vw, 2.7rem);
+      line-height: 1.15;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+      -webkit-text-stroke: 5px #1e1915;
+      paint-order: stroke fill;
+      filter: drop-shadow(0 2px 0 #1e1915);
+    }
+
+    .tagline {
+      margin: 0 0 28px;
+      max-width: 42ch;
+      font-size: 1.08rem;
+      line-height: 1.62;
+      color: var(--muted);
+    }
+
+    .play-badge-link {
+      display: inline-block;
+      line-height: 0;
+      border-radius: 8px;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+
+    .play-badge-link:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .play-badge-link:active {
+      transform: translateY(0);
+    }
+
+    .play-badge {
+      height: 54px;
+      width: auto;
+      display: block;
+    }
+
+    /* Phone Screenshots */
+    .showcase {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      align-items: start;
+    }
+
+    .phone {
+      border-radius: 30px;
+      border: 6px solid #1f1c19;
+      background-color: #1f1c19;
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.18);
+    }
+
+    .phone img {
+      width: 100%;
+      height: auto;
+      vertical-align: middle;
+      border-radius: 24px;
+    }
+
+    /* Open Editorial Features (Zero Boxes) */
+    .features {
+      margin-top: 68px;
+      padding-top: 44px;
+      border-top: 1px solid var(--line);
+    }
+
+    .feature-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 32px;
+    }
+
+    .feature-list h2 {
+      margin: 0 0 8px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .feature-list p {
+      margin: 0;
+      font-size: 0.94rem;
+      line-height: 1.58;
+      color: var(--muted);
+    }
+
+    /* Personal Maker Footer */
+    footer {
+      margin-top: 64px;
+      padding-top: 26px;
+      border-top: 1px solid var(--line);
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 24px;
+    }
+
+    .footer-links {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+    }
+
+    .footer-links li:first-child a {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .footer-links a,
+    .fine-print a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .footer-links a:hover,
+    .fine-print a:hover {
+      color: var(--ink);
       text-decoration: underline;
+      text-underline-offset: 3px;
     }
 
-    @media (max-width: 600px) {
-      body {
-        padding: 16px 12px 48px 12px;
+    .fine-print {
+      margin: 14px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 920px) {
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 40px;
       }
 
-      header, main {
-        padding: 24px 20px;
+      .showcase {
+        max-width: 540px;
       }
 
-      h1 {
-        font-size: 1.6rem;
-      }
-
-      .highlight-card {
-        flex-direction: column;
-        gap: 8px;
+      .feature-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px 36px;
       }
     }
 
-    @media print {
-      body {
-        background: white;
-        color: black;
+    @media (max-width: 580px) {
+      .page {
+        padding: 44px 20px 40px;
       }
-      header, main, .highlight-card, .key-box {
-        border-color: #ccc;
-        background: none;
-        box-shadow: none;
+
+      .theme-toggle {
+        top: 16px;
+        right: 20px;
+      }
+
+      .showcase {
+        gap: 14px;
+      }
+
+      .phone {
+        border-width: 4px;
+        border-radius: 22px;
+      }
+
+      .phone img {
+        border-radius: 18px;
+      }
+
+      .feature-list {
+        grid-template-columns: 1fr;
+        gap: 24px;
       }
     }
   </style>
 </head>
 <body>
+  <a href="#main-title" class="skip-link visually-hidden">Skip to content</a>
 
-  <div class="container">
-    <header>
-      <div class="app-badge">100% Offline &amp; Privacy-First</div>
-      <h1>Privacy Policy</h1>
-      <div class="subtitle">
-        Application: <strong>COC Upgrade Tracker</strong> | Last Updated: <strong>November 4, 2026</strong>
-      </div>
-    </header>
-
-    <div class="highlight-card">
-      <div class="highlight-icon">🔒</div>
-      <div class="highlight-content">
-        <h2>Your Privacy is Absolute</h2>
-        <p>
-          <strong>COC Upgrade Tracker</strong> does not request internet permission, does not collect personal information, does not contain advertisements, and does not transmit data to external servers. Everything stays on your device.
-        </p>
-      </div>
-    </div>
+  <div class="page">
+    <button type="button" class="theme-toggle" id="theme-toggle">
+      <span class="only-light">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <span class="visually-hidden">Switch to dark theme</span>
+      </span>
+      <span class="only-dark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <span class="visually-hidden">Switch to light theme</span>
+      </span>
+    </button>
 
     <main>
-      <section id="introduction">
-        <h2>1. Introduction</h2>
-        <p>
-          This Privacy Policy applies to the <strong>COC Upgrade Tracker</strong> mobile application developed by <strong>Asir Adnan</strong> ("we", "us", or "our"). We understand how important your privacy is, and we designed COC Upgrade Tracker from the ground up to respect and protect your data.
-        </p>
-        <p>
-          This policy clearly explains what information the application handles, how it is stored, and your rights regarding that information.
-        </p>
-      </section>
-
-      <section id="no-internet">
-        <h2>2. Zero Network Access (No Internet Permission)</h2>
-        <p>
-          COC Upgrade Tracker operates completely offline. The application’s manifest does <strong>not</strong> include the Android <code>android.permission.INTERNET</code> permission.
-        </p>
-        <div class="key-points-grid">
-          <div class="key-box">
-            <div class="key-box-title">No Remote Servers</div>
-            <p class="key-box-desc">The app does not communicate with, send data to, or receive data from any external server or cloud service.</p>
-          </div>
-          <div class="key-box">
-            <div class="key-box-title">No Tracking SDKs</div>
-            <p class="key-box-desc">No telemetry, analytics libraries, crash-reporting SDKs, or third-party trackers are integrated into the app.</p>
-          </div>
-          <div class="key-box">
-            <div class="key-box-title">No Advertisements</div>
-            <p class="key-box-desc">The app is 100% ad-free and contains no advertising networks or ad-tracking identifiers.</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="data-collected">
-        <h2>3. Information We Do NOT Collect</h2>
-        <p>We do not collect, process, or sell any personal or sensitive user data, including but not limited to:</p>
-        <ul>
-          <li><strong>Personal Identifiers:</strong> Names, real-world addresses, email addresses, phone numbers, or account logins.</li>
-          <li><strong>Supercell Account Credentials:</strong> Passwords, Supercell ID tokens, payment credentials, or game session tokens.</li>
-          <li><strong>Device Information:</strong> Device IDs, IMEI numbers, IP addresses, MAC addresses, or operating system fingerprints.</li>
-          <li><strong>Precise Location:</strong> GPS coordinates, Wi-Fi location, or network provider data.</li>
-          <li><strong>Media &amp; Files:</strong> Photos, camera feed, microphone audio, contacts, or external file systems.</li>
-        </ul>
-      </section>
-
-      <section id="local-storage">
-        <h2>4. Data Stored Locally on Your Device</h2>
-        <p>
-          COC Upgrade Tracker functions by allowing you to import your Clash of Clans village state (such as Town Hall level, builder count, and active upgrade durations) via JSON text:
-        </p>
-        <ul>
-          <li><strong>Village Profile Information:</strong> In-game player tag (e.g., <code>#ABC123</code>), village nickname, and building/upgrade progress.</li>
-          <li><strong>Storage Location:</strong> All parsed data is stored exclusively in private local storage (Android SharedPreferences) on your device.</li>
-          <li><strong>Purpose:</strong> This data is solely used to calculate local real-time countdown timers and display builder availability within the app interface.</li>
-        </ul>
-      </section>
-
-      <section id="clipboard-access">
-        <h2>5. Clipboard Usage</h2>
-        <p>
-          The app accesses your device's clipboard <strong>only</strong> when you explicitly tap the "Paste" or "Add Village" button to paste your exported village data string.
-        </p>
-        <p>
-          The app never monitors, inspects, or logs background clipboard activity.
-        </p>
-      </section>
-
-      <section id="data-retention-deletion">
-        <h2>6. Data Retention and Deletion</h2>
-        <p>
-          Since your data resides exclusively on your local device:
-        </p>
-        <ul>
-          <li><strong>In-App Deletion:</strong> You can delete any individual village profile at any time by long-pressing the village card or tapping the "Delete Village" button.</li>
-          <li><strong>Complete Wipe:</strong> You can wipe all app data at any time through your device settings under <em>Settings &gt; Apps &gt; COC Upgrade Tracker &gt; Storage &gt; Clear Data</em>, or simply by uninstalling the application.</li>
-        </ul>
-      </section>
-
-      <section id="children-privacy">
-        <h2>7. Children's Privacy</h2>
-        <p>
-          COC Upgrade Tracker does not collect any personal information from anyone, including children under the age of 13. It complies fully with the Children’s Online Privacy Protection Act (COPPA) and international child privacy regulations.
-        </p>
-      </section>
-
-      <section id="third-party-disclaimer">
-        <h2>8. Disclaimer &amp; Fan Content Policy</h2>
-        <p>
-          COC Upgrade Tracker is an unofficial helper utility created for Clash of Clans players:
-        </p>
-        <div class="disclaimer-box">
-          <p>
-            This material is unofficial and is not endorsed by Supercell.
+      <section class="hero">
+        <div class="hero-intro">
+          <img class="app-icon" src="app/src/main/ic_launcher-playstore.png" alt="COC Upgrade Tracker app icon" width="512" height="512">
+          <h1 id="main-title" tabindex="-1">COC Upgrade Tracker</h1>
+          <p class="tagline">
+            Know when every builder and lab is free across all your Clash of Clans villages. Works offline with no login or ads.
           </p>
+
+          <a class="play-badge-link" href="https://play.google.com/store/apps/details?id=com.asiradnan.cocupgradetracker" target="_blank" rel="noopener noreferrer">
+            <img class="play-badge" src="brand/google-play-badge.png" alt="Get it on Google Play" width="564" height="168">
+          </a>
+        </div>
+
+        <div class="showcase">
+          <div class="phone">
+            <img class="only-light" src="screenshots/phone/coc_upgrade_tracker_home.png" alt="Home screen showing multiple villages and their earliest free builder times" width="1344" height="2992" fetchpriority="high">
+            <img class="only-dark" src="screenshots/phone/coc_upgrade_tracker_home_dark.png" alt="Home screen in dark mode showing multiple villages and their earliest free builder times" width="1344" height="2992" fetchpriority="high">
+          </div>
+          <div class="phone">
+            <img class="only-light" src="screenshots/phone/coc_upgrade_tracker_detail.png" alt="Village detail screen showing active boosts and exact upgrade finish times" width="1344" height="2992">
+            <img class="only-dark" src="screenshots/phone/coc_upgrade_tracker_detail_dark.png" alt="Village detail screen in dark mode showing active boosts and exact upgrade finish times" width="1344" height="2992">
+          </div>
         </div>
       </section>
 
-      <section id="changes">
-        <h2>9. Changes to This Privacy Policy</h2>
-        <p>
-          We may update this Privacy Policy from time to time. Any changes will be posted directly to this page with an updated "Last Updated" date. Because the app does not collect contact information, we encourage you to review this page periodically.
-        </p>
-      </section>
-
-      <section id="contact">
-        <h2>10. Contact Us</h2>
-        <p>
-          If you have any questions or concerns regarding this Privacy Policy or the COC Upgrade Tracker app, feel free to reach out:
-        </p>
-        <ul>
-          <li><strong>Developer:</strong> Asir Adnan</li>
-          <li><strong>GitHub Repository:</strong> <a href="https://github.com/asiradnan/COC-Upgrade-Tracker" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">github.com/asiradnan/COC-Upgrade-Tracker</a></li>
+      <section class="features" aria-label="Features">
+        <ul class="feature-list" role="list">
+          <li>
+            <h2>Ten-second paste setup</h2>
+            <p>Copy your village from Settings &gt; More Settings &gt; Data Export in Clash of Clans and tap Paste Update. Each account matches automatically by player tag.</p>
+          </li>
+          <li>
+            <h2>All your accounts together</h2>
+            <p>Keep your main village and minis in one list, swipe between them, and spot right away which village goes idle next.</p>
+          </li>
+          <li>
+            <h2>Real boost math</h2>
+            <p>Adjusts exact finish times when Builder Potions, Builder Bites, Research Potions, Study Soups, or Clock Tower boosts run together.</p>
+          </li>
+          <li>
+            <h2>Finish alerts &amp; widget</h2>
+            <p>Get notified right when an upgrade finishes, or check your next free builder and active boosts from your home screen widget.</p>
+          </li>
         </ul>
       </section>
     </main>
 
     <footer>
-      <p>&copy; 2026 COC Upgrade Tracker. All rights reserved.</p>
-      <p style="margin-top: 4px;">Designed for Clashers &bull; Private &bull; Offline</p>
+      <div class="footer-row">
+        <ul class="footer-links" role="list">
+          <li><a href="https://asiradnan.com" target="_blank" rel="noopener noreferrer">Asir Adnan</a></li>
+          <li><a href="https://github.com/asiradnan" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+          <li><a href="https://linkedin.com/in/asiradnan" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          <li><a href="mailto:hello@asiradnan.com">Email</a></li>
+          <li><a href="privacy/">Privacy Policy</a></li>
+        </ul>
+      </div>
+      <p class="fine-print">
+        This material is unofficial and is not endorsed by Supercell. See <a href="https://www.supercell.com/fan-content-policy" target="_blank" rel="noopener noreferrer">Supercell's Fan Content Policy</a>.
+      </p>
     </footer>
   </div>
 
+  <script>
+    (() => {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const btn = document.getElementById("theme-toggle");
+      if (!meta || !btn) return;
+
+      const media = window.matchMedia("(prefers-color-scheme: dark)");
+      const getSystemScheme = () => (media.matches ? "dark" : "light");
+
+      const getStoredScheme = () => {
+        try {
+          const v = localStorage.getItem("color-scheme");
+          return v === "light" || v === "dark" ? v : null;
+        } catch {
+          return null;
+        }
+      };
+
+      const applyScheme = (stored) => {
+        meta.content = stored ?? "light dark";
+      };
+
+      btn.addEventListener("click", () => {
+        const current = getStoredScheme() ?? getSystemScheme();
+        const target = current === "dark" ? "light" : "dark";
+        const system = getSystemScheme();
+
+        try {
+          if (target === system) {
+            localStorage.removeItem("color-scheme");
+            applyScheme(null);
+          } else {
+            localStorage.setItem("color-scheme", target);
+            applyScheme(target);
+          }
+        } catch {
+          applyScheme(target);
+        }
+      });
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === "color-scheme") {
+          applyScheme(getStoredScheme());
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
-
