@@ -1,65 +1,39 @@
-# COC Upgrade Tracker
+# <img src="app/src/main/ic_launcher-playstore.png" alt="COC Upgrade Tracker Icon" height="36" align="center"> COC Upgrade Tracker
 
-Android app for tracking **Clash of Clans** upgrade timers across multiple accounts using the official in-game Data Export JSON. Runs completely locally with no backend or API keys.
-
-## What it does
-
-- **Clipboard sync by player tag:** Copy a village export in Clash of Clans and paste (or switch back to the app). Updates match on `#TAG`, so pasting never overwrites a different account.
-- **Boost-adjusted timers:** Calculates real completion times for overlapping boosts:
-  - Home Village: Builder Potion (10x) + Builder Bite (2x) = 11x while both run.
-  - Laboratory: Research Potion (24x) + Study Soup (4x) = 27x while both run.
-  - Builder Base & Star Lab: Clock Tower (10x).
-- **Full village tracking:** Home Village builders (including B.O.B and Goblin Builder), Laboratory (with maxed-lab detection and Goblin Researcher), Pet House, Helper Hut (Builder's Apprentice & Lab Assistant cooldowns), Builder Base, and Star Laboratory.
-- **Exact finish times:** Active upgrade and boost bars display exact completion times in 12h or 24h format (with compact `Tomorrow` / `Dec 11` date labels).
-- **Multi-account UI:** Drag-to-reorder village list, looping village pager, Daylight / Night theme switcher, and Undo snackbar on delete.
-- **Notifications & home screen widget:** Schedules exact `AlarmManager` alerts when upgrades finish (re-synced after reboot/update) and provides a home screen widget with live `Chronometer` timers, free-slot counts, and active boost indicators.
+Offline Android app for tracking Clash of Clans upgrade timers across multiple accounts using the official in-game Data Export JSON. Runs completely locally without internet permission or a backend.
 
 ## Screenshots
 
-| Home (Light) | Village Detail (Light) | Home (Dark) | Village Detail (Dark) |
-| :---: | :---: | :---: | :---: |
-| ![Home Screen Light](screenshots/phone/coc_upgrade_tracker_home.png) | ![Village Detail Light](screenshots/phone/coc_upgrade_tracker_detail.png) | ![Home Screen Dark](screenshots/phone/coc_upgrade_tracker_home_dark.png) | ![Village Detail Dark](screenshots/phone/coc_upgrade_tracker_detail_dark.png) |
+<p align="center">
+  <img src="screenshots/phone/coc_upgrade_tracker_home.png" alt="Home Screen (Light)" width="195" />
+  <img src="screenshots/phone/coc_upgrade_tracker_detail.png" alt="Village Detail (Light)" width="195" />
+  <img src="screenshots/phone/coc_upgrade_tracker_home_dark.png" alt="Home Screen (Dark)" width="195" />
+  <img src="screenshots/phone/coc_upgrade_tracker_detail_dark.png" alt="Village Detail (Dark)" width="195" />
+</p>
 
-## Project structure
+## Key Features
 
-```
-app/src/main/java/com/asiradnan/cocupgradetracker/
-├── data/
-│   ├── MinimalJsonParser.kt          # Depth-guarded recursive-descent JSON parser
-│   ├── CocDataCatalog.kt             # Entity ID maps & lab max-level tables (TH1–TH19)
-│   ├── CocVillageParser.kt           # Parses CoC export JSON into VillageData
-│   ├── VillageModels.kt              # Upgrade models & ActiveBoosts duration math
-│   ├── TimeFormatters.kt             # 12h/24h & relative time formatting
-│   └── repository/
-│       └── VillageRepository.kt      # VillageStore interface & SharedPreferences store
-├── notifications/
-│   ├── UpgradeNotificationScheduler.kt
-│   └── UpgradeNotificationReceiver.kt
-├── widget/
-│   └── TrackerWidgetProvider.kt      # Home screen widget with live Chronometer timers
-└── ui/
-    ├── TrackerViewModel.kt           # StateFlow state, async persistence, undo delete
-    ├── TrackerScreen.kt              # Home/Detail transitions, lifecycle ticker, snackbars
-    ├── home/HomeScreen.kt            # Empty state & drag-to-reorder village list
-    ├── detail/VillageDetailScreen.kt # Boosts, Town Hall, Pet House, Helpers, Builder Base
-    ├── components/                   # Custom beveled buttons, cards, progress bars, dialogs
-    └── theme/                        # Daylight & Night color tokens via CompositionLocal
-```
+- **Tag-matched clipboard sync:** Paste a village export JSON (or switch back to the app to auto-detect it). Villages match by `#TAG`, so pasting never overwrites another account.
+- **Boost-adjusted finish times:** Computes real completion times for overlapping boosts: Builder Potion (10x) + Builder Bite (2x) = 11x, Research Potion (24x) + Study Soup (4x) = 27x, and Clock Tower (10x).
+- **Full village tracking:** Covers Home Village builders (including B.O.B and Goblin Builder), Laboratory (with maxed-lab detection and Goblin Researcher), Pet House, Helper Hut cooldowns, Builder Base, and Star Lab.
+- **Multi-account UI:** Shows exact 12h/24h finish times with compact `Tomorrow` / `Dec 15` labels, drag-to-reorder village list, looping village pager, undo on delete, and Daylight / Dark themes.
+- **Alerts & live widget:** Schedules exact `AlarmManager` notifications when upgrades finish (restored after reboot/update) and includes a home screen widget with live `Chronometer` timers, free-slot counts, and active boost status.
 
-## Tech stack
+## Engineering Highlights
 
-- Kotlin `2.2.10`, AGP `9.5.3`, `compileSdk` / `targetSdk 37`, `minSdk 29`
-- Jetpack Compose (`BOM 2026.09.00`), Material 3, custom `Canvas` / `drawWithContent`
-- Coroutines & `StateFlow`, `repeatOnLifecycle`
-- R8 minification + resource shrinking, JUnit 4 tests, GitHub Actions CI
+- Uses a custom depth-guarded recursive-descent JSON parser (`MinimalJsonParser`) and TH1–TH19 entity/lab max-level tables (`CocDataCatalog`), with no Gson, Moshi, or networking dependencies.
+- Requests no `INTERNET` permission. Village data is stored locally behind a `VillageStore` interface (`SharedPreferences`) with `StateFlow` state and lifecycle-aware ticking via `repeatOnLifecycle`.
+- Built custom Compose controls (beveled buttons, outlined text, `Canvas` progress bars) with `CompositionLocal` light/dark tokens and a centered layout on tablets.
+- Ships a 4.0 MB R8-minified release APK backed by JUnit 4 unit tests (parser, boost math, ViewModel) and GitHub Actions CI.
 
-## Build & test
+## Tech Stack
 
-```bash
-./gradlew testDebugUnitTest
-./gradlew lintDebug
-./gradlew assembleRelease
-```
+- **Language:** Kotlin (`2.2.10`)
+- **UI:** Jetpack Compose (`BOM 2026.09.00`), Material 3, Custom `Canvas`
+- **Architecture:** MVVM, Coroutines & `StateFlow`, `SharedPreferences` (`VillageStore`)
+- **Platform:** `AlarmManager` exact alarms, `AppWidgetProvider` (`Chronometer`)
+- **SDK:** `minSdk 29` · `targetSdk 37`
+- **Build & QA:** Gradle (Kotlin DSL, AGP `9.5.3`), R8, JUnit 4, GitHub Actions
 
 ## Disclaimer
 
