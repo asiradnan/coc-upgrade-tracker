@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.asiradnan.cocupgradetracker.data.CocVillageParser
 import com.asiradnan.cocupgradetracker.data.ParseResult
+import com.asiradnan.cocupgradetracker.data.TrackedDepartments
 import com.asiradnan.cocupgradetracker.data.VillageData
 import com.asiradnan.cocupgradetracker.data.repository.AppPreferences
 import com.asiradnan.cocupgradetracker.data.repository.ThemeMode
@@ -124,6 +125,15 @@ class TrackerViewModel(
         }
         workScope.launch(ioDispatcher) {
             store.saveAutoDetectClipboard(enabled)
+        }
+    }
+
+    fun setTrackedDepartments(tracked: TrackedDepartments) {
+        _uiState.update {
+            it.copy(preferences = it.preferences.copy(trackedDepartments = tracked))
+        }
+        workScope.launch(ioDispatcher) {
+            store.saveTrackedDepartments(tracked)
         }
     }
 

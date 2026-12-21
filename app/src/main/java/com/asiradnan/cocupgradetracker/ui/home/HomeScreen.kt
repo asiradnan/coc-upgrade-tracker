@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.asiradnan.cocupgradetracker.data.TimeFormatters
+import com.asiradnan.cocupgradetracker.data.TrackedDepartments
 import com.asiradnan.cocupgradetracker.data.VillageData
 import com.asiradnan.cocupgradetracker.ui.components.ClashBevelButton
 import com.asiradnan.cocupgradetracker.ui.components.ClashBevelCard
@@ -86,6 +87,7 @@ fun HomeScreen(
     villages: List<VillageData>,
     nowEpochSeconds: Long,
     is24Hour: Boolean,
+    trackedDepartments: TrackedDepartments = TrackedDepartments(),
     modifier: Modifier = Modifier,
     onSelectVillage: (Int) -> Unit,
     onDeleteVillageClick: (Int) -> Unit,
@@ -381,6 +383,7 @@ fun HomeScreen(
                                     village = village,
                                     nowEpochSeconds = nowEpochSeconds,
                                     is24Hour = is24Hour,
+                                    trackedDepartments = trackedDepartments,
                                     enabled = !isOrganizing,
                                     onClick = { if (!isOrganizing) onSelectVillage(sourceIndex) },
                                     onLongClick = { if (!isOrganizing) onDeleteVillageClick(sourceIndex) },
@@ -435,6 +438,7 @@ fun VillageSummaryRowCard(
     village: VillageData,
     nowEpochSeconds: Long,
     is24Hour: Boolean,
+    trackedDepartments: TrackedDepartments = TrackedDepartments(),
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     enabled: Boolean = true,
@@ -444,8 +448,8 @@ fun VillageSummaryRowCard(
 ) {
     val clashColors = ClashTheme.colors
     val baseEpochSeconds = village.effectiveBaseEpochSeconds
-    val freeDurationSeconds = village.getFreeDurationSeconds(nowEpochSeconds)
-    val earliest = village.earliestActiveUpgrade(nowEpochSeconds)
+    val freeDurationSeconds = village.getFreeDurationSeconds(nowEpochSeconds, trackedDepartments)
+    val earliest = village.earliestActiveUpgrade(nowEpochSeconds, trackedDepartments)
     val isUninitialized = village.pastedAtEpochSeconds == 0L && village.rawJson.isBlank()
 
     val cardBorderColor = if (isDragging) ClashGold else clashColors.cardBorder
@@ -549,6 +553,18 @@ fun VillageSummaryRowCard(
                 shadowOffset = 0.5.dp,
                 shadowAlpha = 0.22f,
                 shadowBlurRadius = 0.5.dp
+            )
+        } else if (!trackedDepartments.hasAnyEnabled) {
+            Text(
+                text = "Paused",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = clashColors.secondaryText
+            )
+        } else if (!village.hasAnyTrackedIdleSlot(trackedDepartments)) {
+            Text(
+                text = "No Active",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = clashColors.secondaryText
             )
         } else {
             ClashOutlinedText(

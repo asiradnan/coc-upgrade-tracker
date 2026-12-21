@@ -46,7 +46,7 @@ object CocVillageParser {
         }
 
         val knownKeys = listOf(
-            "buildings", "traps", "heroes", "units", "spells",
+            "buildings", "traps", "heroes", "guardians", "units", "spells",
             "siege_machines", "pets", "squads", "buildings2", "traps2", "heroes2", "units2"
         )
         if (knownKeys.none { root.has(it) }) {
@@ -85,6 +85,7 @@ object CocVillageParser {
         val buildingsArray = root.optArray("buildings")
         val trapsArray = root.optArray("traps")
         val heroesArray = root.optArray("heroes")
+        val guardiansArray = root.optArray("guardians")
         val unitsArray = root.optArray("units")
         val spellsArray = root.optArray("spells")
         val siegeArray = root.optArray("siege_machines")
@@ -141,6 +142,11 @@ object CocVillageParser {
             prefix = "bld",
             boosts = activeBoosts
         )
+        extractCraftedDefenseUpgrades(
+            buildingsArray = buildingsArray,
+            targetList = builderUpgrades,
+            boosts = activeBoosts
+        )
         extractUpgrades(
             array = trapsArray,
             categoryProvider = { UpgradeCategory.TRAP },
@@ -155,6 +161,14 @@ object CocVillageParser {
             nameProvider = { CocDataCatalog.getHeroName(it) },
             targetList = builderUpgrades,
             prefix = "hero",
+            boosts = activeBoosts
+        )
+        extractUpgrades(
+            array = guardiansArray,
+            categoryProvider = { UpgradeCategory.HERO },
+            nameProvider = { CocDataCatalog.getGuardianName(it) },
+            targetList = builderUpgrades,
+            prefix = "guard",
             boosts = activeBoosts
         )
 
@@ -381,6 +395,109 @@ object CocVillageParser {
             if (levelAfterTimer < maxLvl) return false
         }
         return knownCount > 0 && nonUpgradingKnownCount > 0
+    }
+
+    /**
+     * Extracts active builder timers nested inside Crafted Defenses (Crafting Station `1000097`),
+     * where Supercell places upgrade timers inside `types[].modules[].timer` (or `types[].timer`).
+     */
+    private fun extractCraftedDefenseUpgrades(
+        buildingsArray: List<JsonMap>?,
+        targetList: MutableList<UpgradeItem>,
+        boosts: ActiveBoosts
+    ) {
+        if (buildingsArray == null) return
+        buildingsArray.forEachIndexed { bIdx, bObj ->
+            val typesArray = bObj.optArray("types")
+            if (typesArray != null) {
+                typesArray.forEachIndexed { tIdx, typeObj ->
+                    val typeId = typeObj.optInt("data", -1)
+                    val defenseName = CocDataCatalog.getCraftedDefenseName(typeId)
+
+                    val typeTimer = typeObj.optLong("timer", 0L)
+                    if (typeTimer > 0L) {
+                        val currentLvl = typeObj.optInt("lvl", 0)
+                        val isExtra = typeObj.optBoolean("extra", false)
+                        val helperRecurrent = typeObj.optBoolean("helper_recurrent", false)
+                        val effectiveDuration = boosts.computeRealDurationSeconds(
+                            typeTimer,
+                            UpgradeCategory.BUILDING
+                        )
+                        targetList.add(
+                            UpgradeItem(
+                                id = "craft_${typeId}_${bIdx}_$tIdx",
+                                dataId = typeId,
+                                name = defenseName,
+                                category = UpgradeCategory.BUILDING,
+                                currentLevel = currentLvl,
+                                targetLevel = currentLvl + 1,
+                                durationSecondsAtExport = typeTimer,
+                                effectiveDurationSeconds = effectiveDuration,
+                                isGoblinHelper = isExtra,
+                                isApprenticeRecurring = helperRecurrent
+                            )
+                        )
+                    }
+
+                    val modulesArray = typeObj.optArray("modules")
+                    modulesArray?.forEachIndexed { mIdx, modObj ->
+                        val modTimer = modObj.optLong("timer", 0L)
+                        if (modTimer <= 0L) return@forEachIndexed
+                        val modId = modObj.optInt("data", -1)
+                        val currentLvl = modObj.optInt("lvl", 0)
+                        val isExtra = modObj.optBoolean("extra", false)
+                        val helperRecurrent = modObj.optBoolean("helper_recurrent", false)
+                        val effectiveDuration = boosts.computeRealDurationSeconds(
+                            modTimer,
+                            UpgradeCategory.BUILDING
+                        )
+                        targetList.add(
+                            UpgradeItem(
+                                id = "craftmod_${typeId}_${modId}_${bIdx}_${tIdx}_$mIdx",
+                                dataId = modId,
+                                name = defenseName,
+                                category = UpgradeCategory.BUILDING,
+                                currentLevel = currentLvl,
+                                targetLevel = currentLvl + 1,
+                                durationSecondsAtExport = modTimer,
+                                effectiveDurationSeconds = effectiveDuration,
+                                isGoblinHelper = isExtra,
+                                isApprenticeRecurring = helperRecurrent
+                            )
+                        )
+                    }
+                }
+            }
+
+            // Defensive fallback: direct `modules` array on building object
+            val directModules = bObj.optArray("modules")
+            directModules?.forEachIndexed { mIdx, modObj ->
+                val modTimer = modObj.optLong("timer", 0L)
+                if (modTimer <= 0L) return@forEachIndexed
+                val modId = modObj.optInt("data", -1)
+                val currentLvl = modObj.optInt("lvl", 0)
+                val isExtra = modObj.optBoolean("extra", false)
+                val helperRecurrent = modObj.optBoolean("helper_recurrent", false)
+                val effectiveDuration = boosts.computeRealDurationSeconds(
+                    modTimer,
+                    UpgradeCategory.BUILDING
+                )
+                targetList.add(
+                    UpgradeItem(
+                        id = "craftdirect_${modId}_${bIdx}_$mIdx",
+                        dataId = modId,
+                        name = "Crafted Defense",
+                        category = UpgradeCategory.BUILDING,
+                        currentLevel = currentLvl,
+                        targetLevel = currentLvl + 1,
+                        durationSecondsAtExport = modTimer,
+                        effectiveDurationSeconds = effectiveDuration,
+                        isGoblinHelper = isExtra,
+                        isApprenticeRecurring = helperRecurrent
+                    )
+                )
+            }
+        }
     }
 
     private fun extractUpgrades(

@@ -114,4 +114,85 @@ class CocVillageParserTest {
         assertFalse(CocVillageParser.looksLikeCocExport("""{"tag": "#ABC", "other": 1}"""))
         assertTrue(CocVillageParser.looksLikeCocExport("""{"tag": "#ABC", "buildings": []}"""))
     }
+
+    @Test
+    fun craftedDefenseModuleTimer_countsAsBusyHomeBuilderWithBoostMath() {
+        val exportTime = 1793633644L
+        val json = """
+        {
+          "tag": "#CRAFT1",
+          "timestamp": $exportTime,
+          "boosts": {
+            "builder_boost": 3600
+          },
+          "buildings": [
+            { "data": 1000001, "lvl": 17 },
+            { "data": 1000015, "lvl": 6, "cnt": 2 },
+            { "data": 1000008, "lvl": 21, "timer": 36000 },
+            {
+              "data": 1000097,
+              "types": [
+                {
+                  "data": 103000000,
+                  "modules": [
+                    { "data": 102000001, "lvl": 3, "timer": 36000 },
+                    { "data": 102000002, "lvl": 2 }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+        """.trimIndent()
+
+        val result = CocVillageParser.parse(json, exportTime)
+        assertTrue(result is ParseResult.Success)
+        val village = (result as ParseResult.Success).village
+
+        assertEquals(2, village.builderUpgrades.size)
+        val crafted = village.builderUpgrades.firstOrNull { it.name == "Hook Tower" }
+        assertTrue("Expected Crafted Defense upgrade to be parsed", crafted != null)
+        // 36000s work at 10x Builder Potion = 3600s real time
+        assertEquals(3600L, crafted!!.effectiveDurationSeconds)
+        assertEquals(2, village.busyRegularHomeBuilderCount(exportTime))
+    }
+
+    @Test
+    fun trackedDepartments_togglingOffBuilderBaseIgnoresIdleBuilderBaseSlots() {
+        val exportTime = 1793633644L
+        val json = """
+        {
+          "tag": "#BBTOGGLE",
+          "timestamp": $exportTime,
+          "buildings": [
+            { "data": 1000001, "lvl": 15 },
+            { "data": 1000015, "lvl": 5, "cnt": 1 },
+            { "data": 1000008, "lvl": 20, "timer": 7200 }
+          ],
+          "units": [
+            { "data": 4000000, "lvl": 11, "timer": 14400 }
+          ],
+          "buildings2": [
+            { "data": 1000034, "lvl": 10 }
+          ]
+        }
+        """.trimIndent()
+
+        val result = CocVillageParser.parse(json, exportTime)
+        assertTrue(result is ParseResult.Success)
+        val village = (result as ParseResult.Success).village
+
+        // With all departments enabled, idle Builder Base marks village as idle
+        assertTrue(village.getFreeSlotCount(exportTime) > 0)
+        assertTrue(village.getFreeDurationSeconds(exportTime) != null)
+
+        // Turning off Builder Base builders & Star Lab clears false idle state
+        val homeOnly = com.asiradnan.cocupgradetracker.data.TrackedDepartments(
+            builderBaseBuilders = false,
+            starLab = false
+        )
+        assertEquals(0, village.getFreeSlotCount(exportTime, homeOnly))
+        assertNull(village.getFreeDurationSeconds(exportTime, homeOnly))
+        assertEquals(7200L, village.earliestActiveUpgrade(exportTime, homeOnly)?.effectiveDurationSeconds)
+    }
 }

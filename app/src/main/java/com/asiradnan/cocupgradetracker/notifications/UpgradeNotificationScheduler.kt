@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.asiradnan.cocupgradetracker.MainActivity
 import com.asiradnan.cocupgradetracker.R
+import com.asiradnan.cocupgradetracker.data.TrackedDepartments
 import com.asiradnan.cocupgradetracker.data.UpgradeCategory
 import com.asiradnan.cocupgradetracker.data.UpgradeItem
 import com.asiradnan.cocupgradetracker.data.VillageData
@@ -65,7 +66,11 @@ object UpgradeNotificationScheduler {
      * Cancels all previously scheduled upgrade alarms and schedules fresh alarms for every
      * future Builder, Laboratory, Builder Base Builder, and Star Laboratory completion.
      */
-    fun syncVillages(context: Context, villages: List<VillageData>) {
+    fun syncVillages(
+        context: Context,
+        villages: List<VillageData>,
+        tracked: TrackedDepartments = TrackedDepartments()
+    ) {
         val appContext = context.applicationContext
         ensureNotificationChannel(appContext)
 
@@ -100,12 +105,7 @@ object UpgradeNotificationScheduler {
             val baseEpoch = village.effectiveBaseEpochSeconds
             if (baseEpoch <= 0L) return@forEachIndexed
 
-            val trackedUpgrades =
-                village.builderUpgrades +
-                    village.labUpgrades +
-                    village.petUpgrades +
-                    village.builderBaseUpgrades +
-                    village.starLabUpgrades
+            val trackedUpgrades = village.trackedUpgrades(tracked)
 
             for (upgrade in trackedUpgrades) {
                 val finishEpochSeconds = upgrade.finishEpochSeconds(baseEpoch)

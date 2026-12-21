@@ -384,6 +384,7 @@ private fun TrackerScreenContent(
                     villages = villages,
                     nowEpochSeconds = nowEpochSeconds,
                     is24Hour = is24Hour,
+                    trackedDepartments = uiState.preferences.trackedDepartments,
                     modifier = Modifier.fillMaxSize(),
                     onSelectVillage = { idx -> viewModel.selectVillage(idx) },
                     onDeleteVillageClick = { idx -> viewModel.requestDeleteVillage(idx) },
@@ -415,6 +416,7 @@ private fun TrackerScreenContent(
                             village = pageVillage,
                             nowEpochSeconds = nowEpochSeconds,
                             is24Hour = is24Hour,
+                            trackedDepartments = uiState.preferences.trackedDepartments,
                             onPasteClick = {
                                 val nowSec = System.currentTimeMillis() / 1000L
                                 val outcome = viewModel.pasteUpdateIntelligent(
@@ -509,6 +511,8 @@ private fun TrackerScreenContent(
         AboutDialog(
             themeMode = uiState.preferences.themeMode,
             onThemeModeSelected = { mode -> viewModel.setThemeMode(mode) },
+            trackedDepartments = uiState.preferences.trackedDepartments,
+            onTrackedDepartmentsChanged = { tracked -> viewModel.setTrackedDepartments(tracked) },
             onDismiss = { showAboutDialog = false }
         )
     }

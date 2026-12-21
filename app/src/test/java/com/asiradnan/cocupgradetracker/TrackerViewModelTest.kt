@@ -1,6 +1,7 @@
 package com.asiradnan.cocupgradetracker
 
 import com.asiradnan.cocupgradetracker.data.CocVillageParser
+import com.asiradnan.cocupgradetracker.data.TrackedDepartments
 import com.asiradnan.cocupgradetracker.data.VillageData
 import com.asiradnan.cocupgradetracker.data.repository.AppPreferences
 import com.asiradnan.cocupgradetracker.data.repository.StoredVillagesSnapshot
@@ -51,6 +52,10 @@ class TrackerViewModelTest {
 
         override fun saveAutoDetectClipboard(enabled: Boolean) {
             preferences = preferences.copy(autoDetectClipboard = enabled)
+        }
+
+        override fun saveTrackedDepartments(tracked: TrackedDepartments) {
+            preferences = preferences.copy(trackedDepartments = tracked)
         }
     }
 

@@ -176,6 +176,17 @@ data class ActiveBoosts(
     }
 }
 
+data class TrackedDepartments(
+    val homeBuilders: Boolean = true,
+    val homeLab: Boolean = true,
+    val petHouse: Boolean = true,
+    val builderBaseBuilders: Boolean = true,
+    val starLab: Boolean = true
+) {
+    val hasAnyEnabled: Boolean
+        get() = homeBuilders || homeLab || petHouse || builderBaseBuilders || starLab
+}
+
 data class VillageData(
     val username: String,
     val tag: String,
@@ -213,14 +224,29 @@ data class VillageData(
     val allTrackedUpgrades: List<UpgradeItem>
         get() = builderUpgrades + labUpgrades + petUpgrades + builderBaseUpgrades + starLabUpgrades
 
-    fun activeUpgrades(nowEpochSeconds: Long): List<UpgradeItem> {
+    fun trackedUpgrades(tracked: TrackedDepartments = TrackedDepartments()): List<UpgradeItem> =
+        buildList {
+            if (tracked.homeBuilders) addAll(builderUpgrades)
+            if (tracked.homeLab) addAll(labUpgrades)
+            if (tracked.petHouse) addAll(petUpgrades)
+            if (tracked.builderBaseBuilders) addAll(builderBaseUpgrades)
+            if (tracked.starLab) addAll(starLabUpgrades)
+        }
+
+    fun activeUpgrades(
+        nowEpochSeconds: Long,
+        tracked: TrackedDepartments = TrackedDepartments()
+    ): List<UpgradeItem> {
         val baseEpoch = effectiveBaseEpochSeconds
-        return allTrackedUpgrades.filter { it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L }
+        return trackedUpgrades(tracked).filter { it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L }
     }
 
-    fun earliestActiveUpgrade(nowEpochSeconds: Long): UpgradeItem? {
+    fun earliestActiveUpgrade(
+        nowEpochSeconds: Long,
+        tracked: TrackedDepartments = TrackedDepartments()
+    ): UpgradeItem? {
         val baseEpoch = effectiveBaseEpochSeconds
-        return activeUpgrades(nowEpochSeconds).minByOrNull { it.finishEpochSeconds(baseEpoch) }
+        return activeUpgrades(nowEpochSeconds, tracked).minByOrNull { it.finishEpochSeconds(baseEpoch) }
     }
 
     fun activeBoostCount(nowEpochSeconds: Long): Int {
@@ -279,6 +305,16 @@ data class VillageData(
             return totalHomeBuilders + thLabSlots + bbBuilderSlots + bbLabSlots
         }
 
+    fun hasAnyTrackedIdleSlot(tracked: TrackedDepartments = TrackedDepartments()): Boolean {
+        if (tracked.homeBuilders && totalHomeBuilders > 0) return true
+        if (tracked.homeLab && hasTownHallLab && !isLabMaxed) return true
+        if (hasBuilderBase) {
+            if (tracked.builderBaseBuilders && totalBuilderBaseBuilders > 0) return true
+            if (tracked.starLab && !isStarLabMaxed) return true
+        }
+        return false
+    }
+
     val effectiveBaseEpochSeconds: Long
         get() {
             val allTimers =
@@ -292,23 +328,30 @@ data class VillageData(
             }
         }
 
-    fun getFreeSlotCount(nowEpochSeconds: Long): Int {
+    fun getFreeSlotCount(
+        nowEpochSeconds: Long,
+        tracked: TrackedDepartments = TrackedDepartments()
+    ): Int {
         val baseEpoch = effectiveBaseEpochSeconds
 
         val activeThBuilderCount = builderUpgrades.count {
             !it.isGoblinHelper && it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L
         }
-        val freeThBuilders = max(0, totalHomeBuilders - activeThBuilderCount)
+        val freeThBuilders = if (tracked.homeBuilders) {
+            max(0, totalHomeBuilders - activeThBuilderCount)
+        } else {
+            0
+        }
 
         val activeThLabCount = labUpgrades.count {
             !it.isGoblinHelper && it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L
         }
-        val freeThLab = if (hasTownHallLab && !isLabMaxed && activeThLabCount == 0) 1 else 0
+        val freeThLab = if (tracked.homeLab && hasTownHallLab && !isLabMaxed && activeThLabCount == 0) 1 else 0
 
         val activeBbBuilderCount = builderBaseUpgrades.count {
             !it.isGoblinHelper && it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L
         }
-        val freeBbBuilders = if (hasBuilderBase) {
+        val freeBbBuilders = if (tracked.builderBaseBuilders && hasBuilderBase) {
             max(0, totalBuilderBaseBuilders - activeBbBuilderCount)
         } else {
             0
@@ -317,12 +360,15 @@ data class VillageData(
         val activeBbLabCount = starLabUpgrades.count {
             !it.isGoblinHelper && it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L
         }
-        val freeBbLab = if (hasBuilderBase && !isStarLabMaxed && activeBbLabCount == 0) 1 else 0
+        val freeBbLab = if (tracked.starLab && hasBuilderBase && !isStarLabMaxed && activeBbLabCount == 0) 1 else 0
 
         return freeThBuilders + freeThLab + freeBbBuilders + freeBbLab
     }
 
-    fun getFreeDurationSeconds(nowEpochSeconds: Long): Long? {
+    fun getFreeDurationSeconds(
+        nowEpochSeconds: Long,
+        tracked: TrackedDepartments = TrackedDepartments()
+    ): Long? {
         val baseEpoch = effectiveBaseEpochSeconds
         val fallbackIdleEpoch = if (baseEpoch > 0L) baseEpoch else pastedAtEpochSeconds
         val freedEpochs = mutableListOf<Long>()
@@ -339,13 +385,17 @@ data class VillageData(
             }
         }
 
-        collectPoolFreeEpochs(totalHomeBuilders, builderUpgrades)
-        if (hasTownHallLab && !isLabMaxed) {
+        if (tracked.homeBuilders) {
+            collectPoolFreeEpochs(totalHomeBuilders, builderUpgrades)
+        }
+        if (tracked.homeLab && hasTownHallLab && !isLabMaxed) {
             collectPoolFreeEpochs(1, labUpgrades)
         }
         if (hasBuilderBase) {
-            collectPoolFreeEpochs(totalBuilderBaseBuilders, builderBaseUpgrades)
-            if (!isStarLabMaxed) {
+            if (tracked.builderBaseBuilders) {
+                collectPoolFreeEpochs(totalBuilderBaseBuilders, builderBaseUpgrades)
+            }
+            if (tracked.starLab && !isStarLabMaxed) {
                 collectPoolFreeEpochs(1, starLabUpgrades)
             }
         }
@@ -354,23 +404,30 @@ data class VillageData(
         return max(0L, nowEpochSeconds - earliestFreed)
     }
 
-    fun getFreeSlotDescriptions(nowEpochSeconds: Long): List<String> {
+    fun getFreeSlotDescriptions(
+        nowEpochSeconds: Long,
+        tracked: TrackedDepartments = TrackedDepartments()
+    ): List<String> {
         val baseEpoch = effectiveBaseEpochSeconds
 
         val activeThBuilderCount = builderUpgrades.count {
             !it.isGoblinHelper && it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L
         }
-        val freeThBuilders = max(0, totalHomeBuilders - activeThBuilderCount)
+        val freeThBuilders = if (tracked.homeBuilders) {
+            max(0, totalHomeBuilders - activeThBuilderCount)
+        } else {
+            0
+        }
 
         val activeThLabCount = labUpgrades.count {
             !it.isGoblinHelper && it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L
         }
-        val isThLabFree = hasTownHallLab && !isLabMaxed && activeThLabCount == 0
+        val isThLabFree = tracked.homeLab && hasTownHallLab && !isLabMaxed && activeThLabCount == 0
 
         val activeBbBuilderCount = builderBaseUpgrades.count {
             !it.isGoblinHelper && it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L
         }
-        val freeBbBuilders = if (hasBuilderBase) {
+        val freeBbBuilders = if (tracked.builderBaseBuilders && hasBuilderBase) {
             max(0, totalBuilderBaseBuilders - activeBbBuilderCount)
         } else {
             0
@@ -379,7 +436,7 @@ data class VillageData(
         val activeBbLabCount = starLabUpgrades.count {
             !it.isGoblinHelper && it.remainingSeconds(baseEpoch, nowEpochSeconds) > 0L
         }
-        val isBbLabFree = hasBuilderBase && !isStarLabMaxed && activeBbLabCount == 0
+        val isBbLabFree = tracked.starLab && hasBuilderBase && !isStarLabMaxed && activeBbLabCount == 0
 
         return buildList {
             if (freeThBuilders > 0) {

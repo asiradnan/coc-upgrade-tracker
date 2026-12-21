@@ -14,6 +14,7 @@ import android.widget.RemoteViews
 import com.asiradnan.cocupgradetracker.MainActivity
 import com.asiradnan.cocupgradetracker.R
 import com.asiradnan.cocupgradetracker.data.TimeFormatters
+import com.asiradnan.cocupgradetracker.data.TrackedDepartments
 import com.asiradnan.cocupgradetracker.data.VillageData
 import com.asiradnan.cocupgradetracker.data.repository.VillageRepository
 import com.asiradnan.cocupgradetracker.notifications.UpgradeNotificationScheduler
@@ -76,6 +77,7 @@ class TrackerWidgetProvider : AppWidgetProvider() {
                 (villages.size - 1).coerceAtLeast(0)
             )
             val village = villages.getOrNull(selectedIndex)
+            val tracked = snapshot.preferences.trackedDepartments
             val nowEpochSeconds = System.currentTimeMillis() / 1000L
 
             for (widgetId in appWidgetIds) {
@@ -84,7 +86,8 @@ class TrackerWidgetProvider : AppWidgetProvider() {
                     widgetId = widgetId,
                     village = village,
                     totalVillages = villages.size,
-                    nowEpochSeconds = nowEpochSeconds
+                    nowEpochSeconds = nowEpochSeconds,
+                    tracked = tracked
                 )
                 appWidgetManager.updateAppWidget(widgetId, views)
             }
@@ -126,7 +129,8 @@ class TrackerWidgetProvider : AppWidgetProvider() {
             widgetId: Int,
             village: VillageData?,
             totalVillages: Int,
-            nowEpochSeconds: Long
+            nowEpochSeconds: Long,
+            tracked: TrackedDepartments = TrackedDepartments()
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_village_next_free)
 
@@ -153,10 +157,10 @@ class TrackerWidgetProvider : AppWidgetProvider() {
             }
 
             val baseEpoch = village.effectiveBaseEpochSeconds
-            val freeDurationSeconds = village.getFreeDurationSeconds(nowEpochSeconds)
-            val freeSlotCount = village.getFreeSlotCount(nowEpochSeconds)
+            val freeDurationSeconds = village.getFreeDurationSeconds(nowEpochSeconds, tracked)
+            val freeSlotCount = village.getFreeSlotCount(nowEpochSeconds, tracked)
             val activeBoosts = village.activeBoostCount(nowEpochSeconds)
-            val earliest = village.earliestActiveUpgrade(nowEpochSeconds)
+            val earliest = village.earliestActiveUpgrade(nowEpochSeconds, tracked)
             val isUninitialized = village.pastedAtEpochSeconds == 0L && village.rawJson.isBlank()
             val is24Hour = DateFormat.is24HourFormat(context)
             val elapsedNowMs = SystemClock.elapsedRealtime()
@@ -179,7 +183,7 @@ class TrackerWidgetProvider : AppWidgetProvider() {
                 views.setTextColor(R.id.widget_status_label, COLOR_LABEL_WARM)
                 showStaticStatusValue(views, "Paste", COLOR_GOLD_BRIGHT)
             } else if (freeDurationSeconds != null) {
-                val freeSlots = village.getFreeSlotDescriptions(nowEpochSeconds)
+                val freeSlots = village.getFreeSlotDescriptions(nowEpochSeconds, tracked)
                 val firstSlot = freeSlots.firstOrNull()
                 val slotDetail = when {
                     freeSlotCount > 1 && !firstSlot.isNullOrBlank() -> "$freeSlotCount free ($firstSlot)"
@@ -214,37 +218,36 @@ class TrackerWidgetProvider : AppWidgetProvider() {
                 }
             } else if (earliest != null) {
                 val finishEpoch = earliest.finishEpochSeconds(baseEpoch)
-                val remainingSeconds = earliest.remainingSeconds(baseEpoch, nowEpochSeconds)
-
+                val formattedClock = TimeFormatters.formatShortClockTime(
+                    finishEpochSeconds = finishEpoch,
+                    nowEpochSeconds = nowEpochSeconds,
+                    is24Hour = is24Hour
+                )
                 views.setTextViewText(
                     R.id.widget_village_subtitle,
                     "TH ${village.townHallLevel} • ${earliest.name}$boostSuffix"
                 )
-
-                if (remainingSeconds in 1L until LIVE_CHRONOMETER_LIMIT_SECONDS) {
-                    val clockOnly = TimeFormatters.formatClockTimeOnly(
-                        epochSeconds = finishEpoch,
-                        is24Hour = is24Hour
-                    )
-                    views.setTextViewText(R.id.widget_status_label, "Free $clockOnly")
-                    views.setTextColor(R.id.widget_status_label, COLOR_LABEL_WARM)
-                    val targetBaseMs = elapsedNowMs + (remainingSeconds * 1000L)
-                    showLiveChronometer(
-                        views = views,
-                        baseElapsedRealtimeMillis = targetBaseMs,
-                        countDown = true,
-                        color = COLOR_GREEN_BRIGHT
-                    )
-                } else {
-                    val formattedClock = TimeFormatters.formatShortClockTime(
-                        finishEpochSeconds = finishEpoch,
-                        nowEpochSeconds = nowEpochSeconds,
-                        is24Hour = is24Hour
-                    )
-                    views.setTextViewText(R.id.widget_status_label, "Earliest free")
-                    views.setTextColor(R.id.widget_status_label, COLOR_LABEL_WARM)
-                    showStaticStatusValue(views, formattedClock, COLOR_GREEN_BRIGHT)
-                }
+                views.setTextViewText(R.id.widget_status_label, "Earliest free")
+                views.setTextColor(R.id.widget_status_label, COLOR_LABEL_WARM)
+                // Always render static exact finish time for active upgrades so aggressive OEM
+                // battery savers (e.g. FlymeOS) can never cause a countdown Chronometer to go negative.
+                showStaticStatusValue(views, formattedClock, COLOR_GREEN_BRIGHT)
+            } else if (!tracked.hasAnyEnabled) {
+                views.setTextViewText(
+                    R.id.widget_village_subtitle,
+                    "TH ${village.townHallLevel}$boostSuffix"
+                )
+                views.setTextViewText(R.id.widget_status_label, "Tracking")
+                views.setTextColor(R.id.widget_status_label, COLOR_LABEL_WARM)
+                showStaticStatusValue(views, "Paused", COLOR_LABEL_WARM)
+            } else if (!village.hasAnyTrackedIdleSlot(tracked)) {
+                views.setTextViewText(
+                    R.id.widget_village_subtitle,
+                    "TH ${village.townHallLevel}$boostSuffix"
+                )
+                views.setTextViewText(R.id.widget_status_label, "Tracked")
+                views.setTextColor(R.id.widget_status_label, COLOR_LABEL_WARM)
+                showStaticStatusValue(views, "None", COLOR_LABEL_WARM)
             } else {
                 views.setTextViewText(
                     R.id.widget_village_subtitle,

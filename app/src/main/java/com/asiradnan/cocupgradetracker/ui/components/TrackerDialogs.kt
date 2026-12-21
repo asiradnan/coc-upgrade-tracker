@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,8 +57,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.asiradnan.cocupgradetracker.data.CocVillageParser
 import com.asiradnan.cocupgradetracker.data.ParseResult
+import com.asiradnan.cocupgradetracker.data.TrackedDepartments
 import com.asiradnan.cocupgradetracker.data.repository.ThemeMode
 import com.asiradnan.cocupgradetracker.ui.theme.ClashGreen
 import com.asiradnan.cocupgradetracker.ui.theme.ClashGreenBright
@@ -72,8 +76,14 @@ fun DeleteVillageConfirmDialog(
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         ClashPanelCard(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 460.dp),
             headerTitle = "Delete Village?",
             headerColor = PanelHeaderDanger
         ) {
@@ -154,8 +164,14 @@ fun AddVillageDialog(
         }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         ClashPanelCard(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 460.dp),
             headerTitle = "Add Village",
             headerColor = PanelHeaderStone
         ) {
@@ -473,8 +489,14 @@ fun VillageNameDialog(
         focusRequester.requestFocus()
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         ClashPanelCard(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 460.dp),
             headerTitle = title,
             headerColor = PanelHeaderStone
         ) {
@@ -543,6 +565,8 @@ private const val DEVELOPER_WEBSITE_URL = "https://asiradnan.com"
 fun AboutDialog(
     themeMode: ThemeMode,
     onThemeModeSelected: (ThemeMode) -> Unit,
+    trackedDepartments: TrackedDepartments = TrackedDepartments(),
+    onTrackedDepartmentsChanged: (TrackedDepartments) -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -565,9 +589,14 @@ fun AboutDialog(
         }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         ClashPanelCard(
-            modifier = Modifier.fillMaxWidth(0.92f),
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .widthIn(max = 460.dp),
             headerTitle = "Settings",
             headerColor = PanelHeaderStone
         ) {
@@ -618,6 +647,85 @@ fun AboutDialog(
                                 style = if (isSelected) ClashButtonStyle.GREEN else ClashButtonStyle.NEUTRAL,
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 7.dp),
                                 modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                // Supercell (CoC) style ON / OFF department toggle rows
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Track Idle & Alerts",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = clashColors.secondaryText
+                    )
+                    Text(
+                        text = "Turn off sections you don't want counted as idle or alerted.",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontWeight = FontWeight.Medium,
+                            lineHeight = 16.sp
+                        ),
+                        color = clashColors.secondaryText
+                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            ClashSettingToggleRow(
+                                label = "Home Builders",
+                                enabled = trackedDepartments.homeBuilders,
+                                onToggle = {
+                                    onTrackedDepartmentsChanged(
+                                        trackedDepartments.copy(homeBuilders = !trackedDepartments.homeBuilders)
+                                    )
+                                }
+                            )
+                            ClashEtchedDivider()
+                            ClashSettingToggleRow(
+                                label = "Laboratory",
+                                enabled = trackedDepartments.homeLab,
+                                onToggle = {
+                                    onTrackedDepartmentsChanged(
+                                        trackedDepartments.copy(homeLab = !trackedDepartments.homeLab)
+                                    )
+                                }
+                            )
+                            ClashEtchedDivider()
+                            ClashSettingToggleRow(
+                                label = "Pet House",
+                                enabled = trackedDepartments.petHouse,
+                                onToggle = {
+                                    onTrackedDepartmentsChanged(
+                                        trackedDepartments.copy(petHouse = !trackedDepartments.petHouse)
+                                    )
+                                }
+                            )
+                            ClashEtchedDivider()
+                            ClashSettingToggleRow(
+                                label = "Builder Base",
+                                enabled = trackedDepartments.builderBaseBuilders,
+                                onToggle = {
+                                    onTrackedDepartmentsChanged(
+                                        trackedDepartments.copy(builderBaseBuilders = !trackedDepartments.builderBaseBuilders)
+                                    )
+                                }
+                            )
+                            ClashEtchedDivider()
+                            ClashSettingToggleRow(
+                                label = "Star Laboratory",
+                                enabled = trackedDepartments.starLab,
+                                onToggle = {
+                                    onTrackedDepartmentsChanged(
+                                        trackedDepartments.copy(starLab = !trackedDepartments.starLab)
+                                    )
+                                }
                             )
                         }
                     }
@@ -719,5 +827,38 @@ fun AboutDialog(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ClashSettingToggleRow(
+    label: String,
+    enabled: Boolean,
+    onToggle: () -> Unit
+) {
+    val clashColors = ClashTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 14.5.sp
+            ),
+            color = if (enabled) clashColors.primaryText else clashColors.secondaryText
+        )
+        ClashBevelButton(
+            text = if (enabled) "ON" else "OFF",
+            onClick = onToggle,
+            style = if (enabled) ClashButtonStyle.GREEN else ClashButtonStyle.RED,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.width(68.dp)
+        )
     }
 }

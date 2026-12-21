@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.asiradnan.cocupgradetracker.data.HelperStatus
 import com.asiradnan.cocupgradetracker.data.TimeFormatters
+import com.asiradnan.cocupgradetracker.data.TrackedDepartments
 import com.asiradnan.cocupgradetracker.data.UpgradeItem
 import com.asiradnan.cocupgradetracker.data.VillageData
 import com.asiradnan.cocupgradetracker.ui.components.ClashBevelButton
@@ -58,6 +59,7 @@ fun VillageDetailScreen(
     village: VillageData,
     nowEpochSeconds: Long,
     is24Hour: Boolean,
+    trackedDepartments: TrackedDepartments = TrackedDepartments(),
     onPasteClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
@@ -93,7 +95,8 @@ fun VillageDetailScreen(
                 village = village,
                 baseEpochSeconds = baseEpoch,
                 nowEpochSeconds = nowEpochSeconds,
-                is24Hour = is24Hour
+                is24Hour = is24Hour,
+                trackedDepartments = trackedDepartments
             )
 
             val activeBoosts = getActiveBoostList(
@@ -290,11 +293,12 @@ private fun EarliestFreeOrAlreadyFreeBox(
     village: VillageData,
     baseEpochSeconds: Long,
     nowEpochSeconds: Long,
-    is24Hour: Boolean
+    is24Hour: Boolean,
+    trackedDepartments: TrackedDepartments = TrackedDepartments()
 ) {
     val clashColors = ClashTheme.colors
-    val freeDurationSeconds = village.getFreeDurationSeconds(nowEpochSeconds)
-    val earliest = village.earliestActiveUpgrade(nowEpochSeconds)
+    val freeDurationSeconds = village.getFreeDurationSeconds(nowEpochSeconds, trackedDepartments)
+    val earliest = village.earliestActiveUpgrade(nowEpochSeconds, trackedDepartments)
 
     ClashPanelCard {
         Row(
@@ -380,6 +384,28 @@ private fun EarliestFreeOrAlreadyFreeBox(
                         shadowBlurRadius = 0.5.dp
                     )
                 }
+            } else if (!trackedDepartments.hasAnyEnabled) {
+                Text(
+                    text = "Tracking",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = clashColors.secondaryText
+                )
+                Text(
+                    text = "Paused",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = clashColors.secondaryText
+                )
+            } else if (!village.hasAnyTrackedIdleSlot(trackedDepartments)) {
+                Text(
+                    text = "Tracked",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = clashColors.secondaryText
+                )
+                Text(
+                    text = "No Active",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = clashColors.secondaryText
+                )
             } else {
                 if (clashColors.isDark) {
                     ClashOutlinedText(

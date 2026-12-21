@@ -367,6 +367,26 @@ object CocDataCatalog {
     fun getPetName(dataId: Int): String =
         petNames[dataId] ?: "Pet (#$dataId)"
 
+    private val craftedDefenseTypeNames = mapOf(
+        103000000 to "Hook Tower",
+        103000001 to "Flame Spinner",
+        103000002 to "Crusher Mortar",
+        103000003 to "Bomb Hive",
+        103000004 to "Hero Bell",
+        103000005 to "Light Beam"
+    )
+
+    private val guardianNames = mapOf(
+        107000000 to "Smasher",
+        107000001 to "Longshot"
+    )
+
+    fun getCraftedDefenseName(typeId: Int): String =
+        craftedDefenseTypeNames[typeId] ?: "Crafted Defense"
+
+    fun getGuardianName(dataId: Int): String =
+        guardianNames[dataId] ?: "Guardian"
+
     fun getHelperName(dataId: Int): String =
         helperNames[dataId] ?: "Helper (#$dataId)"
 }
