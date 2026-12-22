@@ -195,4 +195,52 @@ class CocVillageParserTest {
         assertNull(village.getFreeDurationSeconds(exportTime, homeOnly))
         assertEquals(7200L, village.earliestActiveUpgrade(exportTime, homeOnly)?.effectiveDurationSeconds)
     }
+
+    @Test
+    fun parse_mapsAll2026PetsGuardiansHeroesBuildingsSpellsAndCraftedDefenses() {
+        val exportTime = 1793633644L
+        val json = """
+        {
+          "tag": "#TH19FULL",
+          "timestamp": $exportTime,
+          "buildings": [
+            { "data": 1000001, "lvl": 18 },
+            { "data": 1000015, "lvl": 6, "cnt": 5 },
+            { "data": 1000064, "lvl": 1 },
+            { "data": 1000105, "lvl": 1, "timer": 3600 },
+            {
+              "data": 1000097,
+              "types": [
+                { "data": 103000011, "modules": [{ "data": 102000033, "lvl": 1, "timer": 7200 }] }
+              ]
+            }
+          ],
+          "heroes": [
+            { "data": 28000007, "lvl": 10, "timer": 10800 }
+          ],
+          "guardians": [
+            { "data": 107000008, "lvl": 2, "timer": 14400 }
+          ],
+          "spells": [
+            { "data": 26000123, "lvl": 2, "timer": 18000 }
+          ],
+          "pets": [
+            { "data": 73000016, "lvl": 5, "timer": 21600 }
+          ]
+        }
+        """.trimIndent()
+
+        val result = CocVillageParser.parse(json, exportTime)
+        assertTrue(result is ParseResult.Success)
+        val village = (result as ParseResult.Success).village
+
+        val builderNames = village.builderUpgrades.map { it.name }.toSet()
+        assertTrue("Guardian Shrine" in builderNames)
+        assertTrue("Hot Candle" in builderNames)
+        assertTrue("Dragon Duke" in builderNames)
+        assertTrue("Logger" in builderNames)
+
+        assertEquals("Angry Spell", village.labUpgrades.single().name)
+        assertEquals("Sneezy", village.petUpgrades.single().name)
+    }
 }

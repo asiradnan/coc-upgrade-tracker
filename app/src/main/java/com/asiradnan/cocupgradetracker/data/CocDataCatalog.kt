@@ -59,6 +59,7 @@ object CocDataCatalog {
         1000093 to "Helper Hut",
         1000097 to "Crafting Station",
         1000102 to "Super Wizard Tower",
+        1000105 to "Guardian Shrine",
         1000106 to "Squad Barracks",
         1000107 to "Spiky Tower",
         1000108 to "Firecracker Tower",
@@ -90,7 +91,7 @@ object CocDataCatalog {
         1000057 to "Giant Cannon",
         1000058 to "Gem Mine",
         1000063 to "Lava Launcher",
-        1000065 to "O.T.T.O's Hut",
+        1000065 to "B.O.B Control",
         1000078 to "O.T.T.O's Outpost",
         1000080 to "Battle Copter Altar",
         1000081 to "X-Bow (BB)",
@@ -119,7 +120,8 @@ object CocDataCatalog {
         28000003 to "Battle Machine",
         28000004 to "Royal Champion",
         28000005 to "Battle Copter",
-        28000006 to "Minion Prince"
+        28000006 to "Minion Prince",
+        28000007 to "Dragon Duke"
     )
 
     private val unitNames = mapOf(
@@ -214,13 +216,15 @@ object CocDataCatalog {
         26000070 to "Overgrowth Spell",
         26000098 to "Revive Spell",
         26000109 to "Ice Block Spell",
-        26000120 to "Totem Spell"
+        26000120 to "Totem Spell",
+        26000123 to "Angry Spell",
+        26000153 to "Heroic Spell"
     )
 
     private val petNames = mapOf(
         73000000 to "L.A.S.S.I",
-        73000001 to "Electro Owl",
-        73000002 to "Mighty Yak",
+        73000001 to "Mighty Yak",
+        73000002 to "Electro Owl",
         73000003 to "Unicorn",
         73000004 to "Phoenix",
         73000007 to "Poison Lizard",
@@ -228,7 +232,8 @@ object CocDataCatalog {
         73000009 to "Frosty",
         73000010 to "Spirit Fox",
         73000011 to "Angry Jelly",
-        73000012 to "Sneezy"
+        73000016 to "Sneezy",
+        73000017 to "Greedy Raven"
     )
 
     private val helperNames = mapOf(
@@ -248,71 +253,81 @@ object CocDataCatalog {
      * Level 1 is unlocked via Barracks / Spell Factory / Workshop (Lab level 0).
      */
     private val homeLabRequiredLevels: Map<Int, IntArray> = mapOf(
-        // Elixir Troops
-        4000000 to intArrayOf(0, 1, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16), // Barbarian
-        4000001 to intArrayOf(0, 1, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16), // Archer
-        4000002 to intArrayOf(0, 1, 3, 5, 6, 7, 8, 10, 13, 15, 16),            // Goblin
-        4000003 to intArrayOf(0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16), // Giant
-        4000004 to intArrayOf(0, 2, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16),// Wall Breaker
-        4000005 to intArrayOf(0, 2, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16),    // Balloon
-        4000006 to intArrayOf(0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16), // Wizard
-        4000007 to intArrayOf(0, 5, 6, 7, 9, 11, 12, 13, 14, 15, 16),          // Healer
-        4000008 to intArrayOf(0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16),   // Dragon
-        4000009 to intArrayOf(0, 6, 6, 7, 8, 8, 9, 10, 11, 13, 14, 15, 16),    // P.E.K.K.A
-        4000023 to intArrayOf(0, 7, 8, 8, 9, 10, 11, 12, 13, 14, 15, 16),      // Baby Dragon
-        4000024 to intArrayOf(0, 8, 8, 9, 9, 10, 11, 12, 13, 14, 15, 16),      // Miner
-        4000053 to intArrayOf(0, 10, 11, 12, 13, 14, 15, 16),                  // Yeti
-        4000059 to intArrayOf(0, 9, 10, 11, 12, 13, 14, 15, 16),               // Electro Dragon
-        4000065 to intArrayOf(0, 11, 12, 14, 15, 16),                          // Dragon Rider
-        4000095 to intArrayOf(0, 12, 13, 14, 16),                              // Electro Titan
-        4000110 to intArrayOf(0, 13, 14, 16),                                  // Root Rider
-        4000132 to intArrayOf(0, 14, 15, 16),                                  // Thrower
-        4000177 to intArrayOf(0, 15, 16, 16),                                  // Meteor Golem
-
-        // Dark Elixir Troops
-        4000010 to intArrayOf(0, 5, 6, 6, 7, 8, 9, 10, 10, 11, 12, 13, 14, 15, 16), // Minion
-        4000011 to intArrayOf(0, 5, 6, 6, 7, 8, 9, 10, 10, 11, 12, 13, 14, 15, 16), // Hog Rider
-        4000012 to intArrayOf(0, 6, 7, 7, 8, 9, 10, 11, 12, 13, 14, 16),            // Valkyrie
-        4000013 to intArrayOf(0, 6, 7, 7, 8, 9, 9, 10, 10, 11, 12, 13, 14, 15, 16), // Golem
-        4000015 to intArrayOf(0, 7, 8, 9, 10, 13, 14, 16),                          // Witch
-        4000017 to intArrayOf(0, 7, 8, 9, 10, 11, 14, 16),                          // Lava Hound
-        4000022 to intArrayOf(0, 8, 9, 10, 11, 12, 13, 14, 15, 16),                 // Bowler
-        4000058 to intArrayOf(0, 9, 9, 10, 10, 12, 13, 14, 15),                     // Ice Golem
-        4000082 to intArrayOf(0, 10, 11, 15),                                       // Headhunter
-        4000097 to intArrayOf(0, 11, 12, 13),                                       // Apprentice Warden
-        4000109 to intArrayOf(0, 15, 15, 16, 16),                                   // Ruin Witch
-        4000123 to intArrayOf(0, 12, 13, 14, 15, 16),                               // Druid
-        4000150 to intArrayOf(0, 13, 14, 15),                                       // Furnace
-
+        // Troops & Siege Machines
+        4000000 to intArrayOf(0, 1, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17), // Barbarian
+        4000001 to intArrayOf(0, 1, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17), // Archer
+        4000002 to intArrayOf(0, 1, 3, 5, 6, 7, 8, 10, 13, 16, 17), // Goblin
+        4000003 to intArrayOf(0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17), // Giant
+        4000004 to intArrayOf(0, 2, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17), // Wall Breaker
+        4000005 to intArrayOf(0, 2, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 17), // Balloon
+        4000006 to intArrayOf(0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17), // Wizard
+        4000007 to intArrayOf(0, 5, 6, 7, 9, 11, 12, 13, 14, 15, 16, 17), // Healer
+        4000008 to intArrayOf(0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17), // Dragon
+        4000009 to intArrayOf(0, 6, 6, 7, 8, 8, 9, 10, 11, 13, 14, 15, 16, 17), // P.E.K.K.A
+        4000010 to intArrayOf(0, 5, 6, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17), // Minion
+        4000011 to intArrayOf(0, 5, 6, 6, 7, 8, 9, 10, 10, 11, 12, 13, 14, 15, 16, 17), // Hog Rider
+        4000012 to intArrayOf(0, 6, 7, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17), // Valkyrie
+        4000013 to intArrayOf(0, 6, 7, 7, 8, 9, 9, 10, 10, 11, 12, 13, 14, 15, 16, 17), // Golem
+        4000015 to intArrayOf(0, 7, 8, 9, 10, 13, 14, 16, 17), // Witch
+        4000017 to intArrayOf(0, 7, 8, 9, 10, 11, 14, 16, 17), // Lava Hound
+        4000022 to intArrayOf(0, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17), // Bowler
+        4000023 to intArrayOf(0, 7, 8, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17), // Baby Dragon
+        4000024 to intArrayOf(0, 8, 8, 9, 9, 10, 11, 12, 13, 14, 15, 16, 17), // Miner
+        4000051 to intArrayOf(0, 10, 10, 11, 13, 16), // Wall Wrecker
+        4000052 to intArrayOf(0, 10, 10, 11, 13, 16), // Battle Blimp
+        4000053 to intArrayOf(0, 10, 11, 12, 13, 14, 15, 16, 17), // Yeti
+        4000058 to intArrayOf(0, 9, 9, 10, 10, 12, 13, 14, 15), // Ice Golem
+        4000059 to intArrayOf(0, 9, 10, 11, 12, 13, 14, 15, 16, 17), // Electro Dragon
+        4000062 to intArrayOf(0, 10, 10, 11, 13, 16), // Stone Slammer
+        4000065 to intArrayOf(0, 11, 12, 14, 15, 16, 17), // Dragon Rider
+        4000075 to intArrayOf(0, 10, 10, 11, 14, 16), // Siege Barracks
+        4000082 to intArrayOf(0, 10, 11, 16, 17), // Headhunter
+        4000087 to intArrayOf(0, 10, 10, 11, 14, 16), // Log Launcher
+        4000091 to intArrayOf(0, 10, 10, 11, 14, 17), // Flame Flinger
+        4000092 to intArrayOf(0, 13, 13, 13, 15, 16), // Battle Drill
+        4000095 to intArrayOf(0, 12, 13, 14, 16, 17), // Electro Titan
+        4000097 to intArrayOf(0, 11, 12, 13), // Apprentice Warden
+        4000109 to intArrayOf(0, 14, 15, 16, 17), // Ruin Witch
+        4000110 to intArrayOf(0, 13, 14, 16, 17), // Root Rider
+        4000123 to intArrayOf(0, 12, 13, 14, 15, 16, 17), // Druid
+        4000132 to intArrayOf(0, 14, 15, 16, 17), // Thrower
+        4000135 to intArrayOf(0, 14, 14, 15), // Troop Launcher
+        4000150 to intArrayOf(0, 13, 14, 15), // Furnace
+        4000177 to intArrayOf(0, 15, 16, 17), // Meteor Golem
+        4000188 to intArrayOf(0, 15, 16, 16), // Sky Wagon
+        // Squads (Squad Barracks)
+        4000195 to intArrayOf(0, 17, 17), // Barch Squad
+        4000196 to intArrayOf(0, 17, 17), // Giant Wizard Squad
+        4000197 to intArrayOf(0, 17, 17), // Wall Breaker Squad
+        4000198 to intArrayOf(0, 17, 17), // Minion Squad
+        4000199 to intArrayOf(0, 17, 17), // Balloon Squad
+        4000200 to intArrayOf(0, 17, 17), // Golem Witch Squad
+        4000201 to intArrayOf(0, 17, 17), // Hog Rider Squad
+        4000202 to intArrayOf(0, 17, 17), // Miner Squad
+        4000203 to intArrayOf(0, 17, 17), // Healer Squad
+        4000204 to intArrayOf(0, 17, 17), // P.E.K.K.A Titan Squad
+        4000205 to intArrayOf(0, 17, 17), // Dragons Squad
+        4000206 to intArrayOf(0, 17, 17), // Baby Dragon Squad
         // Spells
-        26000000 to intArrayOf(0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 15, 16),    // Lightning Spell
-        26000001 to intArrayOf(0, 2, 4, 5, 6, 7, 8, 11, 13, 14, 15, 16),       // Healing Spell
-        26000002 to intArrayOf(0, 3, 4, 5, 6, 10),                             // Rage Spell
-        26000003 to intArrayOf(0, 5, 8, 11, 13),                               // Jump Spell
-        26000005 to intArrayOf(0, 7, 8, 8, 8, 9, 10),                          // Freeze Spell
-        26000009 to intArrayOf(0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16),     // Poison Spell
-        26000010 to intArrayOf(0, 6, 7, 8, 9),                                 // Earthquake Spell
-        26000011 to intArrayOf(0, 7, 8, 8, 9, 15, 16),                         // Haste Spell
-        26000016 to intArrayOf(0, 8, 8, 9, 9, 11, 12, 13, 16),                 // Clone Spell
-        26000017 to intArrayOf(0, 8, 8, 9, 10, 10, 11, 13),                    // Skeleton Spell
-        26000028 to intArrayOf(0, 8, 8, 9, 10, 13, 15, 16),                    // Bat Spell
-        26000035 to intArrayOf(0, 9, 10, 11),                                  // Invisibility Spell
-        26000053 to intArrayOf(0, 11, 12, 13, 14, 15),                         // Recall Spell
-        26000070 to intArrayOf(0, 10, 12, 14),                                 // Overgrowth Spell
-        26000098 to intArrayOf(0, 13, 14, 15),                                 // Revive Spell
-        26000109 to intArrayOf(0, 14, 15, 16),                                 // Ice Block Spell
-        26000120 to intArrayOf(0, 15, 15, 16, 16),                             // Totem Spell
-
-        // Siege Machines
-        4000051 to intArrayOf(0, 10, 10, 11, 13, 16),                          // Wall Wrecker
-        4000052 to intArrayOf(0, 10, 10, 11, 15, 16),                          // Battle Blimp
-        4000062 to intArrayOf(0, 10, 10, 11, 13, 16),                          // Stone Slammer
-        4000075 to intArrayOf(0, 10, 10, 11, 14, 16),                          // Siege Barracks
-        4000087 to intArrayOf(0, 10, 10, 11, 14, 16),                          // Log Launcher
-        4000091 to intArrayOf(0, 10, 10, 11, 14, 16),                          // Flame Flinger
-        4000092 to intArrayOf(0, 13, 13, 13, 15, 16),                          // Battle Drill
-        4000135 to intArrayOf(0, 14, 14, 15),                                  // Troop Launcher
-        4000188 to intArrayOf(0, 15, 15, 16)                                   // Sky Wagon
+        26000000 to intArrayOf(0, 1, 2, 3, 6, 7, 8, 9, 10, 13, 14, 15, 16, 17), // Lightning Spell
+        26000001 to intArrayOf(0, 2, 4, 5, 6, 7, 8, 11, 13, 14, 15, 16, 17), // Healing Spell
+        26000002 to intArrayOf(0, 3, 4, 5, 6, 10, 16), // Rage Spell
+        26000003 to intArrayOf(0, 5, 8, 11, 13), // Jump Spell
+        26000005 to intArrayOf(0, 7, 8, 8, 8, 9, 10, 16), // Freeze Spell
+        26000009 to intArrayOf(0, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17), // Poison Spell
+        26000010 to intArrayOf(0, 6, 7, 8, 9, 12, 14, 16), // Earthquake Spell
+        26000011 to intArrayOf(0, 7, 8, 8, 9, 15, 16, 17), // Haste Spell
+        26000016 to intArrayOf(0, 8, 8, 9, 9, 11, 12, 13, 16), // Clone Spell
+        26000017 to intArrayOf(0, 8, 8, 9, 10, 10, 11, 13), // Skeleton Spell
+        26000028 to intArrayOf(0, 8, 8, 9, 10, 13, 15, 16, 17), // Bat Spell
+        26000035 to intArrayOf(0, 9, 10, 11), // Invisibility Spell
+        26000053 to intArrayOf(0, 11, 12, 13, 14, 15, 16), // Recall Spell
+        26000070 to intArrayOf(0, 10, 12, 14, 16), // Overgrowth Spell
+        26000098 to intArrayOf(0, 13, 14, 15, 16), // Revive Spell
+        26000109 to intArrayOf(0, 12, 13, 14, 15, 16), // Ice Block Spell
+        26000120 to intArrayOf(0, 14, 15, 16, 17), // Totem Spell
+        26000123 to intArrayOf(0, 14, 15, 16), // Angry Spell
+        26000153 to intArrayOf(0, 15, 16, 17) // Heroic Spell
     )
 
     fun getMaxLabBuildingLevelForTownHall(townHallLevel: Int): Int =
@@ -373,12 +388,16 @@ object CocDataCatalog {
         103000002 to "Crusher Mortar",
         103000003 to "Bomb Hive",
         103000004 to "Hero Bell",
-        103000005 to "Light Beam"
+        103000005 to "Light Beam",
+        103000011 to "Hot Candle",
+        103000012 to "Hero Hunter",
+        103000013 to "Cake-A-Pult"
     )
 
     private val guardianNames = mapOf(
-        107000000 to "Smasher",
-        107000001 to "Longshot"
+        107000000 to "Longshot",
+        107000001 to "Smasher",
+        107000008 to "Logger"
     )
 
     fun getCraftedDefenseName(typeId: Int): String =

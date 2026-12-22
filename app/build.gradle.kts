@@ -13,8 +13,8 @@ android {
         applicationId = "com.asiradnan.cocupgradetracker"
         minSdk = 29
         targetSdk = 37
-        versionCode = 12
-        versionName = "2.6"
+        versionCode = 13
+        versionName = "2.6.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

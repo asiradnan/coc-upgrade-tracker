@@ -319,7 +319,7 @@ object CocVillageParser {
 
         val isLabMaxed = computeHomeLabMaxed(
             effectiveLabLevel = effectiveLabLevel,
-            researchArrays = listOf(unitsArray, spellsArray, siegeArray)
+            researchArrays = listOf(unitsArray, spellsArray, siegeArray, squadsArray)
         )
         val isStarLabMaxed = computeStarLabMaxed(
             effectiveStarLabLevel = effectiveStarLabLevel,
